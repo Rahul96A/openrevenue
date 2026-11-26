@@ -6,6 +6,7 @@ public interface ICurrentUser
     bool IsAuthenticated { get; }
     Guid? UserId { get; }
     string? Email { get; }
+    string? DisplayName { get; }
     Guid? TenantId { get; }
     IReadOnlyCollection<string> Roles { get; }
     bool IsInRole(string role);

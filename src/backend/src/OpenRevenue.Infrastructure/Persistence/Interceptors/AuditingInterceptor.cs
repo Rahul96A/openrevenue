@@ -60,8 +60,13 @@ public sealed class AuditingInterceptor(ICurrentUser currentUser, ITenantContext
             switch (entry.State)
             {
                 case EntityState.Added:
-                    auditable.CreatedAt = now;
-                    auditable.CreatedBy = actor;
+                    // Respect an explicit timestamp (demo seed, imports); otherwise stamp now.
+                    if (auditable.CreatedAt == default)
+                    {
+                        auditable.CreatedAt = now;
+                    }
+
+                    auditable.CreatedBy ??= actor;
                     break;
                 case EntityState.Modified:
                     auditable.UpdatedAt = now;

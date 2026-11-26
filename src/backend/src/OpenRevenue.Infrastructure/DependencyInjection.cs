@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -41,9 +42,11 @@ public static class DependencyInjection
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
 
         // Data Protection keys live in Postgres so Identity tokens stay valid across container rebuilds.
-        services.AddDataProtection()
-            .SetApplicationName("OpenRevenue")
-            .PersistKeysToDbContext<AppDbContext>();
+        var dataProtection = services.AddDataProtection().SetApplicationName("OpenRevenue");
+        if (!BuildTimeTooling.IsActive)
+        {
+            dataProtection.PersistKeysToDbContext<AppDbContext>();
+        }
 
         // Identity (user store only — the API issues JWTs, no cookies).
         services.AddIdentityCore<AppUser>(options =>
@@ -77,6 +80,12 @@ public static class DependencyInjection
         // Seeding
         services.AddOptions<SeedOptions>().Bind(configuration.GetSection(SeedOptions.SectionName));
         services.AddScoped<DemoSeeder>();
+        services.AddScoped<DemoCrmSeeder>();
+        services.AddScoped<IDemoDataService, DemoDataService>();
+
+        // CRM read services
+        services.AddScoped<IUserDirectory, UserDirectory>();
+        services.AddScoped<ISearchService, Search.SearchService>();
 
         return services;
     }
@@ -88,5 +97,8 @@ public static class DependencyInjection
                 npgsql.MigrationsHistoryTable("__ef_migrations_history");
                 npgsql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName);
             })
-            .UseSnakeCaseNamingConvention();
+            .UseSnakeCaseNamingConvention()
+            // Required navigations (e.g. Deal → Company) cross the soft-delete filter. Deleting a company
+            // soft-deletes its deals and contacts too, so the interaction EF warns about can't occur.
+            .ConfigureWarnings(w => w.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
 }

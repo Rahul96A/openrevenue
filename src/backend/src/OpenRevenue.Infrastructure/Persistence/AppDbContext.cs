@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using OpenRevenue.Application.Abstractions;
 using OpenRevenue.Domain.Common;
+using OpenRevenue.Domain.Crm;
 using OpenRevenue.Domain.Tenants;
 using OpenRevenue.Infrastructure.Identity;
 
@@ -28,6 +29,10 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
     internal Guid? CurrentTenantId => tenantContext.TenantId;
 
     public DbSet<Tenant> Tenants => Set<Tenant>();
+    public DbSet<Company> Companies => Set<Company>();
+    public DbSet<Contact> Contacts => Set<Contact>();
+    public DbSet<Deal> Deals => Set<Deal>();
+    public DbSet<ActivityLog> Activities => Set<ActivityLog>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {

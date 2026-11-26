@@ -18,6 +18,9 @@ public sealed class SeedOptions
 
     /// <summary>Shared password for all demo accounts. Demo data only — printed in the README on purpose.</summary>
     public string DemoPassword { get; set; } = "Demo123!";
+
+    /// <summary>Allow admins to reset the demo tenant's data via POST /api/admin/reset-demo.</summary>
+    public bool AllowReset { get; set; } = true;
 }
 
 /// <summary>Fixed identifiers for the demo tenant so tests, docs and the reset endpoint can rely on them.</summary>
@@ -51,21 +54,39 @@ public sealed class DemoSeeder(
     UserManager<AppUser> users,
     RoleManager<AppRole> roles,
     IOptions<SeedOptions> options,
+    DemoCrmSeeder crmSeeder,
     TimeProvider clock,
     ILogger<DemoSeeder> logger)
 {
     public async Task SeedAsync(CancellationToken cancellationToken)
     {
         await EnsureRolesAsync();
-
-        if (await db.Tenants.IgnoreQueryFilters().AnyAsync(t => t.Id == DemoTenant.Id, cancellationToken))
-        {
-            logger.LogInformation("Demo tenant already present; skipping seed");
-            return;
-        }
-
         using var _ = tenantContext.UseTenant(DemoTenant.Id);
 
+        if (!await db.Tenants.IgnoreQueryFilters().AnyAsync(t => t.Id == DemoTenant.Id, cancellationToken))
+        {
+            await SeedTenantAndUsersAsync(cancellationToken);
+        }
+
+        // Business data is seeded separately so databases created by earlier phases get it too.
+        if (!await db.Companies.AnyAsync(cancellationToken))
+        {
+            var summary = await crmSeeder.SeedAsync(await GetStaffIdsAsync(cancellationToken), cancellationToken);
+            logger.LogInformation("Seeded demo CRM data: {Summary}", summary);
+        }
+    }
+
+    /// <summary>Seed emails → user ids for the demo tenant's staff.</summary>
+    public async Task<IReadOnlyDictionary<string, Guid>> GetStaffIdsAsync(CancellationToken cancellationToken)
+    {
+        var emails = DemoTenant.Users.Select(u => u.Email.ToUpperInvariant()).ToList();
+        return await db.Users
+            .Where(u => u.TenantId == DemoTenant.Id && emails.Contains(u.NormalizedEmail!))
+            .ToDictionaryAsync(u => u.Email!, u => u.Id, StringComparer.OrdinalIgnoreCase, cancellationToken);
+    }
+
+    private async Task SeedTenantAndUsersAsync(CancellationToken cancellationToken)
+    {
         db.Tenants.Add(new Tenant
         {
             Id = DemoTenant.Id,

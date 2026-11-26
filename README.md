@@ -84,6 +84,24 @@ Key cross-cutting rules:
 - **Money**: `decimal(18,2)` by convention plus an ISO-4217 currency code.
 - **Endpoints stay thin**: they dispatch a request through `ISender`, which runs FluentValidation validators and
   then the single handler. Expected failures map to RFC 7807 problem details.
+- **Search**: companies, contacts, deals and timeline entries each have a stored, generated `tsvector` column
+  (GIN-indexed, `simple` config). Global search runs prefix queries against them (`acm cor` → `acm:* & cor:*`).
+  Semantic search over notes (pgvector) arrives with the AI layer in Phase 7.
+- **Timeline**: `ActivityLog` holds notes, logged calls/emails/meetings, tasks, stage changes and (later) AI tool
+  calls. Entries on a deal or contact also carry the company id, so a company's timeline rolls everything up.
+  System and AI entries can't be deleted because they are the audit trail.
+
+## Demo data
+
+The seed is deterministic C# (Bogus with a fixed seed and hand-written B2B copy). No LLM is involved. It creates
+40 companies, 120 contacts, 60 deals spread across every pipeline stage, and roughly 280 timeline entries, including
+open and overdue tasks for each seller. Dates are relative to today, so the demo always looks current.
+Acme Corporation, Globex Industries and Initech are fixed anchor accounts used by the demo script. Their buyers are
+the three customer-portal personas.
+
+To restore the seed before a meeting, sign in as the admin and use **Reset demo data** on the home page, or call
+`POST /api/admin/reset-demo`. This replaces companies, contacts, deals and activity in the demo tenant only. Users
+and settings are kept. Set `Seed__AllowReset=false` to disable it.
 
 ## Local development without Docker for the apps
 
@@ -117,7 +135,7 @@ Useful commands:
 | Phase | Scope | Status |
 | --- | --- | --- |
 | 1 | Scaffold, docker compose, auth (Identity + JWT), tenants, CI | ✅ |
-| 2 | CRM core (companies, contacts, deals pipeline) + seed data | ⏳ |
+| 2 | CRM core: companies, contacts, Kanban deal pipeline, timeline with notes/tasks, full-text search, seed + reset | ✅ |
 | 3 | Products, price books, CPQ, approvals, quote PDF | ⏳ |
 | 4 | Public quote page, e-signature, contracts | ⏳ |
 | 5 | Subscriptions, billing job, invoices, Stripe test payments, customer portal | ⏳ |

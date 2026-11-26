@@ -11,6 +11,7 @@ public static class DependencyInjection
         var assembly = typeof(DependencyInjection).Assembly;
 
         services.AddScoped<ISender, Sender>();
+        services.AddScoped<Features.Crm.CrmGuards>();
         services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
 
         // Register every IRequestHandler<,> in this assembly (MediatR-style, without the dependency).

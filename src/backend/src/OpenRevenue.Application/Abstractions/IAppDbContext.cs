@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using OpenRevenue.Domain.Crm;
 using OpenRevenue.Domain.Tenants;
 
 namespace OpenRevenue.Application.Abstractions;
@@ -7,6 +8,10 @@ namespace OpenRevenue.Application.Abstractions;
 public interface IAppDbContext
 {
     DbSet<Tenant> Tenants { get; }
+    DbSet<Company> Companies { get; }
+    DbSet<Contact> Contacts { get; }
+    DbSet<Deal> Deals { get; }
+    DbSet<ActivityLog> Activities { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

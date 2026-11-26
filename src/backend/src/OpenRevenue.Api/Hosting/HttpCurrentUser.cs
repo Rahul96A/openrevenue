@@ -16,6 +16,8 @@ internal sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentU
 
     public string? Email => Principal?.FindFirstValue(JwtRegisteredClaimNames.Email);
 
+    public string? DisplayName => Principal?.FindFirstValue(AppClaims.DisplayName);
+
     public Guid? TenantId => ParseGuid(AppClaims.TenantId);
 
     public IReadOnlyCollection<string> Roles =>

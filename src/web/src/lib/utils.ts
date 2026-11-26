@@ -5,10 +5,6 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-export function formatMoney(amount: number, currency = 'USD', options: Intl.NumberFormatOptions = {}) {
-  return new Intl.NumberFormat(undefined, { style: 'currency', currency, ...options }).format(amount)
-}
-
 export function initials(name: string) {
   return name
     .replace(/\(.*?\)/g, '')

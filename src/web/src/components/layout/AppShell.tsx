@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { Link, Outlet } from '@tanstack/react-router'
-import { Home, LogOut, Menu, Monitor, Moon, Sparkles, Sun, X, type LucideIcon } from 'lucide-react'
+import { Building2, Handshake, Home, LogOut, Menu, Monitor, Moon, Sparkles, Sun, Users, X, type LucideIcon } from 'lucide-react'
 import { useGetSystemInfo } from '@/api/generated/endpoints/system/system'
 import { Logo } from '@/components/brand/Logo'
+import { GlobalSearch } from '@/components/crm/GlobalSearch'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/primitives'
 import { useAuth } from '@/lib/auth'
-import { ROLE_LABELS } from '@/lib/roles'
+import { ROLE_LABELS, ROLES } from '@/lib/roles'
 import { useTheme, type Theme } from '@/lib/theme'
 import { cn, initials } from '@/lib/utils'
 
@@ -18,13 +19,21 @@ interface NavItem {
   roles?: string[]
 }
 
-/** Navigation grows with each delivery phase (CRM, CPQ, billing, reporting, AI). */
-const NAV_ITEMS: NavItem[] = [{ to: '/', label: 'Home', icon: Home }]
+const STAFF = [ROLES.Admin, ROLES.SalesRep, ROLES.Finance]
+
+/** Navigation grows with each delivery phase (CPQ, billing, reporting, AI). */
+const NAV_ITEMS: NavItem[] = [
+  { to: '/', label: 'Home', icon: Home },
+  { to: '/deals', label: 'Deals', icon: Handshake, roles: STAFF },
+  { to: '/companies', label: 'Companies', icon: Building2, roles: STAFF },
+  { to: '/contacts', label: 'Contacts', icon: Users, roles: STAFF },
+]
 
 export function AppShell() {
   const { user, hasRole } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
   const items = NAV_ITEMS.filter((item) => !item.roles || hasRole(...item.roles))
+  const isStaff = hasRole(...STAFF)
 
   return (
     <div className="flex min-h-dvh">
@@ -82,7 +91,7 @@ export function AppShell() {
           <Button variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label="Open navigation">
             <Menu />
           </Button>
-          <div className="flex-1" />
+          <div className="flex flex-1 items-center">{isStaff && <GlobalSearch />}</div>
           <AiModeBadge />
           <ThemeToggle />
           <UserMenu />
@@ -101,7 +110,7 @@ function AiModeBadge() {
   if (!data) return null
   const isMock = data.aiMode.toLowerCase() === 'mock'
   return (
-    <Badge tone={isMock ? 'neutral' : 'accent'} title={isMock ? 'AI responses are mocked — $0 spend' : 'AI calls Azure OpenAI'}>
+    <Badge className="hidden md:inline-flex" tone={isMock ? 'neutral' : 'accent'} title={isMock ? 'AI responses are mocked — $0 spend' : 'AI calls Azure OpenAI'}>
       <Sparkles className="size-3" aria-hidden />
       AI: {isMock ? 'Mock' : 'Azure'}
     </Badge>
