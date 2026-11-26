@@ -15,9 +15,9 @@ RUN dotnet publish src/OpenRevenue.Api/OpenRevenue.Api.csproj -c Release -o /app
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
-# wget for the compose healthcheck; ICU for culture-aware money formatting in PDFs.
+# wget for the compose healthcheck; ICU for culture-aware money formatting; GSSAPI so Npgsql does not log a missing-library error.
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends wget libicu-dev \
+    && apt-get install -y --no-install-recommends wget libicu-dev libgssapi-krb5-2 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/publish .
 USER $APP_UID

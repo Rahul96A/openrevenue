@@ -10,9 +10,9 @@
     {
       "name": "api",
       "runtimeExecutable": "dotnet",
-      "runtimeArgs": ["run", "--project", "src/backend/src/OpenRevenue.Api", "--urls", "http://localhost:5080"],
-      "port": 5080,
-      "url": "http://localhost:5080/scalar"
+      "runtimeArgs": ["run", "--project", "src/backend/src/OpenRevenue.Api", "--urls", "http://localhost:5180"],
+      "port": 5180,
+      "url": "http://localhost:5180/scalar"
     }
   ]
 }

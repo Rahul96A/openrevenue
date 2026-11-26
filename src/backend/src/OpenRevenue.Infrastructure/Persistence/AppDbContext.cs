@@ -1,4 +1,5 @@
 using System.Reflection;
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using OpenRevenue.Application.Abstractions;
@@ -15,8 +16,11 @@ public static class QueryFilters
 }
 
 public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenantContext tenantContext)
-    : IdentityDbContext<AppUser, AppRole, Guid>(options), IAppDbContext
+    : IdentityDbContext<AppUser, AppRole, Guid>(options), IAppDbContext, IDataProtectionKeyContext
 {
+    /// <summary>ASP.NET Core Data Protection keys, persisted so tokens (e.g. magic links) survive container restarts.</summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
+
     /// <summary>
     /// Read by the tenant query filter on every query. EF Core parameterises member access on the context,
     /// so each DbContext instance filters by its own tenant. A null tenant matches nothing (fail closed).

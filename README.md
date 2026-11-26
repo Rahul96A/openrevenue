@@ -19,12 +19,15 @@ docker compose up --build
 | What | URL |
 | --- | --- |
 | Web app | http://localhost:5173 |
-| API reference (Scalar) | http://localhost:5080/scalar |
-| OpenAPI document | http://localhost:5080/openapi/v1.json |
-| Mailpit (all outgoing email) | http://localhost:8025 |
-| Health | http://localhost:5080/health |
+| API reference (Scalar) | http://localhost:5180/scalar |
+| OpenAPI document | http://localhost:5180/openapi/v1.json |
+| Mailpit (all outgoing email) | http://localhost:8125 |
+| Health | http://localhost:5180/health |
 
 On first start the API applies migrations and seeds the **Northwind Demo** tenant.
+
+Host ports are bound to `127.0.0.1`, and their defaults avoid the usual 5432/5080/8025 so the stack can run beside
+other local projects. If one still clashes, change `WEB_PORT`, `API_PORT`, `MAILPIT_PORT` or `POSTGRES_PORT` in `.env`.
 
 ### Demo accounts
 
@@ -86,7 +89,7 @@ Key cross-cutting rules:
 
 ```bash
 docker compose up -d postgres mailpit          # infrastructure only
-dotnet run --project src/backend/src/OpenRevenue.Api   # API on http://localhost:5080
+dotnet run --project src/backend/src/OpenRevenue.Api   # API on http://localhost:5180
 cd src/web && npm install && npm run dev       # SPA on http://localhost:5173 (proxies /api)
 ```
 

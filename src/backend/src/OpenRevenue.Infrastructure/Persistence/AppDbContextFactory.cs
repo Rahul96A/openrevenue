@@ -10,7 +10,7 @@ internal sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbCon
     public AppDbContext CreateDbContext(string[] args)
     {
         var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__Postgres")
-                               ?? "Host=localhost;Port=5432;Database=openrevenue;Username=openrevenue";
+                               ?? "Host=localhost;Port=15432;Database=openrevenue;Username=openrevenue";
         var options = new DbContextOptionsBuilder<AppDbContext>();
         DependencyInjection.ConfigureNpgsql(options, connectionString);
         return new AppDbContext(options.Options, new DesignTimeTenantContext());

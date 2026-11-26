@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 
 // In dev, the Vite server proxies API/SignalR/docs traffic to the .NET API so the browser
 // sees a single origin (same as the nginx container in docker compose).
-const apiTarget = process.env.API_PROXY_TARGET ?? 'http://localhost:5080'
+const apiTarget = process.env.API_PROXY_TARGET ?? 'http://localhost:5180'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],

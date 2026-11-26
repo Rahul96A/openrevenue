@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -38,6 +39,11 @@ public static class DependencyInjection
             options.AddInterceptors(sp.GetRequiredService<AuditingInterceptor>());
         });
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
+
+        // Data Protection keys live in Postgres so Identity tokens stay valid across container rebuilds.
+        services.AddDataProtection()
+            .SetApplicationName("OpenRevenue")
+            .PersistKeysToDbContext<AppDbContext>();
 
         // Identity (user store only — the API issues JWTs, no cookies).
         services.AddIdentityCore<AppUser>(options =>
