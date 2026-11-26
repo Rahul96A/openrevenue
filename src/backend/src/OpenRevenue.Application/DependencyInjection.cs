@@ -1,0 +1,29 @@
+using FluentValidation;
+using Microsoft.Extensions.DependencyInjection;
+using OpenRevenue.Application.Common.Messaging;
+
+namespace OpenRevenue.Application;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddApplication(this IServiceCollection services)
+    {
+        var assembly = typeof(DependencyInjection).Assembly;
+
+        services.AddScoped<ISender, Sender>();
+        services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
+
+        // Register every IRequestHandler<,> in this assembly (MediatR-style, without the dependency).
+        var handlerContract = typeof(IRequestHandler<,>);
+        foreach (var type in assembly.GetTypes().Where(t => t is { IsAbstract: false, IsInterface: false }))
+        {
+            foreach (var contract in type.GetInterfaces()
+                         .Where(i => i.IsGenericType && i.GetGenericTypeDefinition() == handlerContract))
+            {
+                services.AddScoped(contract, type);
+            }
+        }
+
+        return services;
+    }
+}

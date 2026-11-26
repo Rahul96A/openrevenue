@@ -1,0 +1,127 @@
+# OpenRevenue
+
+**Open-source quote-to-cash platform with a lightweight CRM and AI agents** — configure-price-quote, approvals,
+e-signature, contracts, subscription billing, invoices, online payments, revenue reporting and an AI collections
+agent. Self-hosted with `docker compose`; the only paid dependency is an optional Azure OpenAI deployment, capped by a
+built-in cost guard.
+
+> MIT licensed. OpenRevenue is an independent project. Its name, branding, UI and copy are its own.
+
+## Quick start (under 5 minutes)
+
+Prerequisites: Docker Desktop (or Docker Engine with Compose v2).
+
+```bash
+cp .env.example .env          # optional: defaults run everything in AI Mock mode ($0)
+docker compose up --build
+```
+
+| What | URL |
+| --- | --- |
+| Web app | http://localhost:5173 |
+| API reference (Scalar) | http://localhost:5080/scalar |
+| OpenAPI document | http://localhost:5080/openapi/v1.json |
+| Mailpit (all outgoing email) | http://localhost:8025 |
+| Health | http://localhost:5080/health |
+
+On first start the API applies migrations and seeds the **Northwind Demo** tenant.
+
+### Demo accounts
+
+All demo accounts use the password **`Demo123!`**. These are demo data only.
+
+| Persona | Email | Role |
+| --- | --- | --- |
+| Avery Admin | `admin@northwind.test` | Admin |
+| Sam Rivera | `sam.rivera@northwind.test` | Sales rep |
+| Jordan Lee | `jordan.lee@northwind.test` | Sales rep |
+| Morgan Patel | `finance@northwind.test` | Finance |
+| Riley Chen (Acme) | `buyer@acme.test` | Customer portal |
+| Casey Nguyen (Globex) | `ap@globex.test` | Customer portal |
+| Drew Okafor (Initech) | `ops@initech.test` | Customer portal |
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph Browser
+      W[React 19 SPA<br/>TanStack Router + Query<br/>Tailwind / shadcn-style UI]
+    end
+    subgraph Docker["docker compose (local)"]
+      N[nginx :5173<br/>static SPA + reverse proxy]
+      A[ASP.NET Core 10 API :8080<br/>Minimal APIs · JWT · Scalar]
+      P[(PostgreSQL 16<br/>+ pgvector)]
+      M[Mailpit<br/>SMTP sink]
+    end
+    AOAI[(Azure OpenAI<br/>mini chat + embeddings<br/>only when AI_MODE=Azure)]
+    W --> N --> A
+    A --> P
+    A --> M
+    A -. AiCostGuard .-> AOAI
+```
+
+Backend layout (Clean Architecture):
+
+```
+src/backend
+├─ src/OpenRevenue.Domain          entities, value objects (Money), roles — no dependencies
+├─ src/OpenRevenue.Application     use-case handlers (commands/queries), DTO records, validators, ports
+├─ src/OpenRevenue.Infrastructure  EF Core + Npgsql, Identity, JWT, tenancy, seeding, integrations
+├─ src/OpenRevenue.Api             Minimal API endpoints, auth policies, OpenAPI/Scalar, problem details
+└─ tests/OpenRevenue.Api.Tests     xUnit + Testcontainers (real Postgres)
+```
+
+Key cross-cutting rules:
+
+- **Multi-tenancy**: single database. Every tenant-owned entity implements `ITenantEntity`, and a named EF Core
+  query filter scopes every query to the tenant in the caller's JWT (`tenant_id` claim). A missing tenant matches
+  nothing (fail closed), and cross-tenant inserts are rejected in `AuditingInterceptor`.
+- **Auditing & soft delete**: `CreatedAt/By`, `UpdatedAt/By` are stamped automatically. Deletes become soft deletes,
+  which a second named query filter hides.
+- **Money**: `decimal(18,2)` by convention plus an ISO-4217 currency code.
+- **Endpoints stay thin**: they dispatch a request through `ISender`, which runs FluentValidation validators and
+  then the single handler. Expected failures map to RFC 7807 problem details.
+
+## Local development without Docker for the apps
+
+```bash
+docker compose up -d postgres mailpit          # infrastructure only
+dotnet run --project src/backend/src/OpenRevenue.Api   # API on http://localhost:5080
+cd src/web && npm install && npm run dev       # SPA on http://localhost:5173 (proxies /api)
+```
+
+Secrets for local runs go in user-secrets, never in `appsettings*.json`:
+
+```bash
+cd src/backend/src/OpenRevenue.Api
+dotnet user-secrets set "Jwt:SigningKey" "$(openssl rand -base64 48)"
+dotnet user-secrets set "AI:ApiKey" "<azure-openai-key>"
+```
+
+Useful commands:
+
+| Task | Command |
+| --- | --- |
+| Backend tests (needs Docker) | `dotnet test src/backend` |
+| Regenerate the typed API client | `cd src/web && npm run gen:api` |
+| Add an EF migration | `dotnet ef migrations add <Name> -p src/backend/src/OpenRevenue.Infrastructure -s src/backend/src/OpenRevenue.Api -o Persistence/Migrations` |
+| Lint + build the web app | `cd src/web && npm run lint && npm run build` |
+
+`dotnet ef` is pinned as a local tool. Run `dotnet tool restore` once.
+
+## Delivery status
+
+| Phase | Scope | Status |
+| --- | --- | --- |
+| 1 | Scaffold, docker compose, auth (Identity + JWT), tenants, CI | ✅ |
+| 2 | CRM core (companies, contacts, deals pipeline) + seed data | ⏳ |
+| 3 | Products, price books, CPQ, approvals, quote PDF | ⏳ |
+| 4 | Public quote page, e-signature, contracts | ⏳ |
+| 5 | Subscriptions, billing job, invoices, Stripe test payments, customer portal | ⏳ |
+| 6 | Revenue reporting dashboard | ⏳ |
+| 7 | AI layer: `AiCostGuard`, Mock mode, six agents | ⏳ |
+| 8 | Playwright golden paths, full docs, demo script | ⏳ |
+
+## License
+
+[MIT](LICENSE)

@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OpenRevenue.Api/OpenRevenue.Api.csproj" />
+    <Project Path="src/OpenRevenue.Application/OpenRevenue.Application.csproj" />
+    <Project Path="src/OpenRevenue.Domain/OpenRevenue.Domain.csproj" />
+    <Project Path="src/OpenRevenue.Infrastructure/OpenRevenue.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OpenRevenue.Api.Tests/OpenRevenue.Api.Tests.csproj" />
+  </Folder>
+</Solution>

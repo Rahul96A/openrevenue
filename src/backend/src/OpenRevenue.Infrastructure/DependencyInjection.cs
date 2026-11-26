@@ -1,0 +1,86 @@
+using System.Security.Cryptography;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Options;
+using OpenRevenue.Application.Abstractions;
+using OpenRevenue.Infrastructure.Auth;
+using OpenRevenue.Infrastructure.Identity;
+using OpenRevenue.Infrastructure.Persistence;
+using OpenRevenue.Infrastructure.Persistence.Interceptors;
+using OpenRevenue.Infrastructure.Persistence.Seed;
+using OpenRevenue.Infrastructure.Tenancy;
+
+namespace OpenRevenue.Infrastructure;
+
+public static class DependencyInjection
+{
+    public const string ConnectionStringName = "Postgres";
+
+    public static IServiceCollection AddInfrastructure(
+        this IServiceCollection services,
+        IConfiguration configuration,
+        IHostEnvironment environment)
+    {
+        services.AddSingleton(TimeProvider.System);
+
+        // Persistence — connection string resolved lazily so test hosts can override configuration.
+        services.AddScoped<ITenantContext, TenantContext>();
+        services.AddScoped<AuditingInterceptor>();
+        services.AddDbContext<AppDbContext>((sp, options) =>
+        {
+            var connectionString = sp.GetRequiredService<IConfiguration>().GetConnectionString(ConnectionStringName)
+                                   ?? throw new InvalidOperationException(
+                                       $"Connection string '{ConnectionStringName}' is not configured.");
+            ConfigureNpgsql(options, connectionString);
+            options.AddInterceptors(sp.GetRequiredService<AuditingInterceptor>());
+        });
+        services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
+
+        // Identity (user store only — the API issues JWTs, no cookies).
+        services.AddIdentityCore<AppUser>(options =>
+            {
+                options.User.RequireUniqueEmail = true;
+                options.Password.RequiredLength = 8;
+                options.Lockout.MaxFailedAccessAttempts = 10;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
+            })
+            .AddRoles<AppRole>()
+            .AddEntityFrameworkStores<AppDbContext>();
+        services.AddScoped<IIdentityService, IdentityService>();
+
+        // JWT
+        services.AddOptions<JwtOptions>()
+            .Bind(configuration.GetSection(JwtOptions.SectionName))
+            .PostConfigure(options =>
+            {
+                if (string.IsNullOrWhiteSpace(options.SigningKey) && (environment.IsDevelopment() || BuildTimeTooling.IsActive))
+                {
+                    // Dev/tooling convenience only: tokens become invalid when the process restarts.
+                    options.SigningKey = Convert.ToBase64String(RandomNumberGenerator.GetBytes(48));
+                }
+            })
+            .ValidateDataAnnotations()
+            .Validate(o => System.Text.Encoding.UTF8.GetByteCount(o.SigningKey) >= JwtOptions.MinimumKeyBytes,
+                $"Jwt:SigningKey must be at least {JwtOptions.MinimumKeyBytes} bytes. Set it via user-secrets or JWT__SigningKey.")
+            .ValidateOnStart();
+        services.AddSingleton<ITokenService, JwtTokenService>();
+
+        // Seeding
+        services.AddOptions<SeedOptions>().Bind(configuration.GetSection(SeedOptions.SectionName));
+        services.AddScoped<DemoSeeder>();
+
+        return services;
+    }
+
+    internal static void ConfigureNpgsql(DbContextOptionsBuilder options, string connectionString) =>
+        options
+            .UseNpgsql(connectionString, npgsql =>
+            {
+                npgsql.MigrationsHistoryTable("__ef_migrations_history");
+                npgsql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName);
+            })
+            .UseSnakeCaseNamingConvention();
+}

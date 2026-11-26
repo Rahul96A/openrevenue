@@ -1,0 +1,18 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "web",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "src/web", "run", "dev"],
+      "port": 5173
+    },
+    {
+      "name": "api",
+      "runtimeExecutable": "dotnet",
+      "runtimeArgs": ["run", "--project", "src/backend/src/OpenRevenue.Api", "--urls", "http://localhost:5080"],
+      "port": 5080,
+      "url": "http://localhost:5080/scalar"
+    }
+  ]
+}

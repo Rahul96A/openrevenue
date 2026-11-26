@@ -1,0 +1,26 @@
+# Secrets
+.env
+*.pfx
+appsettings.*.local.json
+
+# .NET
+bin/
+obj/
+TestResults/
+*.user
+.vs/
+*.DotSettings.user
+
+# Node / web
+node_modules/
+dist/
+src/web/test-results/
+src/web/playwright-report/
+*.tsbuildinfo
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
