@@ -47,6 +47,7 @@ try
     app.MapAuthEndpoints();
     app.MapTenantEndpoints();
     app.MapCrmEndpoints();
+    app.MapCpqEndpoints();
 
     // Build-time OpenAPI generation boots the app without a database.
     if (!BuildTimeTooling.IsActive && app.Configuration.GetValue("Database:MigrateOnStartup", true))

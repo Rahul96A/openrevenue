@@ -8,6 +8,7 @@ import type { DealStage } from '@/api/generated/model'
 import { ApiError } from '@/api/http'
 import { ActivityTimeline } from '@/components/crm/ActivityTimeline'
 import { DealFormDialog } from '@/components/crm/DealFormDialog'
+import { DealQuotesCard } from '@/components/cpq/DealQuotesCard'
 import { LostReasonDialog } from '@/components/crm/LostReasonDialog'
 import { StageBadge } from '@/components/crm/pickers'
 import { Button } from '@/components/ui/button'
@@ -160,14 +161,7 @@ export function DealDetailPage({ dealId }: { dealId: string }) {
               {detail.description && <p className="mt-4 whitespace-pre-line text-sm text-muted-foreground">{detail.description}</p>}
             </CardContent>
           </Card>
-          <Card>
-            <CardHeader>
-              <CardTitle>Quotes</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-sm text-muted-foreground">Quotes for this deal will appear here once CPQ is enabled.</p>
-            </CardContent>
-          </Card>
+          <DealQuotesCard dealId={deal.id} dealClosed={stageMeta(deal.stage).closed} />
         </div>
 
         <ActivityTimeline target={{ dealId: deal.id }} />

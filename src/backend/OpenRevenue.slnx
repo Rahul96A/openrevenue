@@ -7,5 +7,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/OpenRevenue.Api.Tests/OpenRevenue.Api.Tests.csproj" />
+    <Project Path="tests/OpenRevenue.UnitTests/OpenRevenue.UnitTests.csproj" />
   </Folder>
 </Solution>

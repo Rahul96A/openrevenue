@@ -26,8 +26,10 @@ services:
     image: axllent/mailpit:latest
     restart: unless-stopped
     ports:
-      # Web UI — every email the app sends lands here. SMTP (1025) stays on the internal network.
+      # Web UI — every email the app sends lands here.
       - "127.0.0.1:${MAILPIT_PORT:-8125}:8025"
+      # SMTP for an API running on the host (dotnet run); containers use mailpit:1025 directly.
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1125}:1025"
 
   api:
     build:

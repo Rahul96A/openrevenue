@@ -27,8 +27,10 @@ internal sealed class LoginCommandHandler(
         var user = await identity.ValidateCredentialsAsync(request.Email.Trim(), request.Password, cancellationToken)
                    ?? throw new UnauthorizedException();
 
+        // No tenant is in context before sign-in, so look the user's tenant up explicitly.
         var tenantName = await db.Tenants
-                             .Where(t => t.Id == user.TenantId)
+                             .IgnoreQueryFilters()
+                             .Where(t => t.Id == user.TenantId && !t.IsDeleted)
                              .Select(t => t.Name)
                              .SingleOrDefaultAsync(cancellationToken)
                          ?? throw new UnauthorizedException("Your organisation is not active.");

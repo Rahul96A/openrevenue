@@ -58,4 +58,27 @@ export async function apiFetch<T>(url: string, options: RequestInit = {}): Promi
   return (contentType.includes('json') ? await response.json() : await response.text()) as T
 }
 
+
+
+/** Downloads a binary API response (e.g. a PDF) with the current session and saves it via the browser. */
+export async function apiDownload(url: string, fallbackFileName: string) {
+  const headers = new Headers()
+  if (accessToken) headers.set('Authorization', `Bearer ${accessToken}`)
+  const response = await fetch(`${baseUrl}${url}`, { headers })
+  if (!response.ok) {
+    if (response.status === 401 && accessToken) window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
+    throw new ApiError(response.status, { status: response.status, title: response.statusText })
+  }
+  const disposition = response.headers.get('content-disposition') ?? ''
+  const match = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(disposition)
+  const fileName = match ? decodeURIComponent(match[1]) : fallbackFileName
+  const blob = await response.blob()
+  const link = document.createElement('a')
+  link.href = URL.createObjectURL(blob)
+  link.download = fileName
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  setTimeout(() => URL.revokeObjectURL(link.href), 10_000)
+}
 export default apiFetch

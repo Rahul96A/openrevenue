@@ -73,6 +73,7 @@ public static class ApiServiceCollectionExtensions
         services.AddAuthorizationBuilder()
             .AddPolicy(Policies.Staff, p => p.RequireRole(Roles.Admin, Roles.SalesRep, Roles.Finance))
             .AddPolicy(Policies.Finance, p => p.RequireRole(Roles.Admin, Roles.Finance))
+            .AddPolicy(Policies.Sales, p => p.RequireRole(Roles.Admin, Roles.SalesRep))
             .AddPolicy(Policies.Admin, p => p.RequireRole(Roles.Admin))
             .AddPolicy(Policies.Customer, p => p.RequireRole(Roles.Customer));
 
@@ -81,7 +82,7 @@ public static class ApiServiceCollectionExtensions
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
             options.AddFixedWindowLimiter(AuthRateLimit, o =>
             {
-                o.PermitLimit = 20;
+                o.PermitLimit = configuration.GetValue("RateLimiting:AuthPermitPerMinute", 20);
                 o.Window = TimeSpan.FromMinutes(1);
                 o.QueueLimit = 0;
             });

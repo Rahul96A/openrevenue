@@ -1,5 +1,5 @@
 import { createRootRouteWithContext, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router'
-import type { CompanySort } from '@/api/generated/model'
+import type { CompanySort, QuoteStatus } from '@/api/generated/model'
 import type { AuthContextValue } from '@/lib/auth'
 import { ROLES } from '@/lib/roles'
 import { AppShell } from '@/components/layout/AppShell'
@@ -12,6 +12,11 @@ import { ContactsPage, type ContactsSearch } from '@/pages/crm/ContactsPage'
 import { ContactDetailPage } from '@/pages/crm/ContactDetailPage'
 import { DealsBoardPage, type DealsSearch } from '@/pages/crm/DealsBoardPage'
 import { DealDetailPage } from '@/pages/crm/DealDetailPage'
+import { ApprovalsPage } from '@/pages/cpq/ApprovalsPage'
+import { CatalogPage, type CatalogTab } from '@/pages/cpq/CatalogPage'
+import { QuoteBuilderPage } from '@/pages/cpq/QuoteBuilderPage'
+import { QuotesPage, type QuotesSearch } from '@/pages/cpq/QuotesPage'
+import { QUOTE_STATUSES } from '@/lib/cpq'
 
 export interface RouterContext {
   auth: AuthContextValue
@@ -133,11 +138,67 @@ const dealRoute = createRoute({
   },
 })
 
+const quotesRoute = createRoute({
+  getParentRoute: () => staffRoute,
+  path: '/quotes',
+  validateSearch: (s: Record<string, unknown>): QuotesSearch => ({
+    search: str(s.search),
+    status: QUOTE_STATUSES.includes(s.status as QuoteStatus) ? (s.status as QuoteStatus) : undefined,
+    owner: str(s.owner),
+    page: positiveInt(s.page),
+  }),
+  component: function QuotesRoute() {
+    const search = quotesRoute.useSearch()
+    const navigate = quotesRoute.useNavigate()
+    return <QuotesPage search={search} onSearchChange={(next) => void navigate({ search: next, replace: true })} />
+  },
+})
+
+const quoteRoute = createRoute({
+  getParentRoute: () => staffRoute,
+  path: '/quotes/$quoteId',
+  component: function QuoteRoute() {
+    const { quoteId } = quoteRoute.useParams()
+    return <QuoteBuilderPage key={quoteId} quoteId={quoteId} />
+  },
+})
+
+const approvalsRoute = createRoute({
+  getParentRoute: () => staffRoute,
+  path: '/approvals',
+  component: ApprovalsPage,
+})
+
+const CATALOG_TABS: CatalogTab[] = ['products', 'price-books', 'guardrails', 'templates']
+const catalogRoute = createRoute({
+  getParentRoute: () => staffRoute,
+  path: '/catalog',
+  validateSearch: (s: Record<string, unknown>): { tab?: CatalogTab } => ({
+    tab: CATALOG_TABS.includes(s.tab as CatalogTab) ? (s.tab as CatalogTab) : undefined,
+  }),
+  component: function CatalogRoute() {
+    const { tab } = catalogRoute.useSearch()
+    const navigate = catalogRoute.useNavigate()
+    return <CatalogPage tab={tab ?? 'products'} onTabChange={(next) => void navigate({ search: { tab: next }, replace: true })} />
+  },
+})
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
   appRoute.addChildren([
     homeRoute,
-    staffRoute.addChildren([companiesRoute, companyRoute, contactsRoute, contactRoute, dealsRoute, dealRoute]),
+    staffRoute.addChildren([
+      companiesRoute,
+      companyRoute,
+      contactsRoute,
+      contactRoute,
+      dealsRoute,
+      dealRoute,
+      quotesRoute,
+      quoteRoute,
+      approvalsRoute,
+      catalogRoute,
+    ]),
   ]),
 ])
 

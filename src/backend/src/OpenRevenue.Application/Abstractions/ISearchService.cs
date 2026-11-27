@@ -24,7 +24,7 @@ public interface ISearchService
     Task<IReadOnlyList<SearchHit>> SearchAsync(string query, int perTypeLimit, CancellationToken cancellationToken);
 }
 
-public sealed record DemoDataSummary(int Companies, int Contacts, int Deals, int Activities);
+public sealed record DemoDataSummary(int Companies, int Contacts, int Deals, int Activities, int Products = 0, int Quotes = 0);
 
 /// <summary>Resets the demo tenant's business data to the deterministic seed.</summary>
 public interface IDemoDataService

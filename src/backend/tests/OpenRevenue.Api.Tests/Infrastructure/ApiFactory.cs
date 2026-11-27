@@ -2,6 +2,10 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using OpenRevenue.Application.Abstractions;
 using OpenRevenue.Application.Features.Auth;
 using OpenRevenue.Infrastructure.Persistence.Seed;
 using Testcontainers.PostgreSql;
@@ -24,7 +28,17 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Jwt:SigningKey", "integration-tests-signing-key-0123456789abcdef");
         builder.UseSetting("Seed:DemoPassword", DemoPassword);
         builder.UseSetting("AI:Mode", "Mock");
+        builder.UseSetting("App:PublicBaseUrl", "http://app.test");
+        builder.UseSetting("RateLimiting:AuthPermitPerMinute", "1000");
+        builder.ConfigureTestServices(services =>
+        {
+            services.RemoveAll<IEmailSender>();
+            services.AddSingleton<IEmailSender>(Emails);
+        });
     }
+
+    /// <summary>Every email the app tried to send during the test run.</summary>
+    public CapturingEmailSender Emails { get; } = new();
 
     public async Task InitializeAsync() => await _postgres.StartAsync();
 

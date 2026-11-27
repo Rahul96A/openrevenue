@@ -55,6 +55,7 @@ public sealed class DemoSeeder(
     RoleManager<AppRole> roles,
     IOptions<SeedOptions> options,
     DemoCrmSeeder crmSeeder,
+    DemoCpqSeeder cpqSeeder,
     TimeProvider clock,
     ILogger<DemoSeeder> logger)
 {
@@ -73,6 +74,12 @@ public sealed class DemoSeeder(
         {
             var summary = await crmSeeder.SeedAsync(await GetStaffIdsAsync(cancellationToken), cancellationToken);
             logger.LogInformation("Seeded demo CRM data: {Summary}", summary);
+        }
+
+        if (!await db.Products.AnyAsync(cancellationToken))
+        {
+            var (products, quotes) = await cpqSeeder.SeedAsync(await GetStaffIdsAsync(cancellationToken), cancellationToken);
+            logger.LogInformation("Seeded demo catalog and CPQ data: {Products} products, {Quotes} quotes", products, quotes);
         }
     }
 

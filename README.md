@@ -103,6 +103,30 @@ To restore the seed before a meeting, sign in as the admin and use **Reset demo 
 `POST /api/admin/reset-demo`. This replaces companies, contacts, deals and activity in the demo tenant only. Users
 and settings are kept. Set `Seed__AllowReset=false` to disable it.
 
+The CPQ seed adds 15 products, two price books ("Standard" and a "Partner & non-profit" book at 80% of list), four
+discount guardrails, two quote templates and 30 quotes covering every status. Three quotes wait in the Finance
+approval inbox; one is the Globex anchor at 20% off. Deal amounts match their latest quote. The Acme "Pro seats
+expansion" deal has no quote on purpose, because the demo creates one live.
+
+## Quote-to-cash rules (CPQ)
+
+- **Pricing** lives in the Domain (`PricingEngine`). Flat prices multiply by quantity. Volume tiers price every unit
+  at the band the total quantity falls into. Graduated tiers price each unit in its own band. The builder's live
+  totals come from `POST /api/quotes/{id}/preview`, so the browser never re-implements pricing.
+- **Totals are first-year values.** Recurring lines are annualized (monthly × 12, quarterly × 4) and one-time lines
+  count once. Each line snapshots its product and price, so later catalog edits never change a sent quote.
+- **Guardrails** trigger when a value is strictly above the threshold. `Block` rules stop submit and send.
+  `RequireApproval` rules create approval steps: lower steps first, and same-step rules for the same role merge into
+  one approval. Approvers act only on their role's steps; admins can act on any. Rejecting requires a comment.
+- **Workflow**: Draft → (Submit) → Pending approval → Approved → (Send) → Sent. A quote within guardrails can be sent
+  directly. Sending creates an unguessable customer link, valid until the quote's valid-until date, and moves
+  early-stage deals to Proposal. Revising creates the next version and supersedes the old one, which also revokes
+  its link. The quote page can compare a version with the previous one.
+- **Email** goes through SMTP. Locally, every message lands in Mailpit (http://localhost:8125). Every outbound email
+  needs an explicit click and a confirmation step.
+- **Numbers** (`Q-1001`, …) come from an atomic per-tenant counter, a single upsert statement that is safe under
+  concurrency.
+
 ## Local development without Docker for the apps
 
 ```bash
@@ -136,7 +160,7 @@ Useful commands:
 | --- | --- | --- |
 | 1 | Scaffold, docker compose, auth (Identity + JWT), tenants, CI | ✅ |
 | 2 | CRM core: companies, contacts, Kanban deal pipeline, timeline with notes/tasks, full-text search, seed + reset | ✅ |
-| 3 | Products, price books, CPQ, approvals, quote PDF | ⏳ |
+| 3 | Catalog (tiered pricing), CPQ quote builder, guardrails + multi-step approvals, versioning + diff, PDF, email | ✅ |
 | 4 | Public quote page, e-signature, contracts | ⏳ |
 | 5 | Subscriptions, billing job, invoices, Stripe test payments, customer portal | ⏳ |
 | 6 | Revenue reporting dashboard | ⏳ |

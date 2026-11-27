@@ -10,6 +10,7 @@ using Microsoft.Extensions.Options;
 using OpenRevenue.Application.Abstractions;
 using OpenRevenue.Infrastructure.Auth;
 using OpenRevenue.Infrastructure.Identity;
+using OpenRevenue.Infrastructure.Outbound;
 using OpenRevenue.Infrastructure.Persistence;
 using OpenRevenue.Infrastructure.Persistence.Interceptors;
 using OpenRevenue.Infrastructure.Persistence.Seed;
@@ -81,6 +82,15 @@ public static class DependencyInjection
         services.AddOptions<SeedOptions>().Bind(configuration.GetSection(SeedOptions.SectionName));
         services.AddScoped<DemoSeeder>();
         services.AddScoped<DemoCrmSeeder>();
+        services.AddScoped<DemoCpqSeeder>();
+
+        // Outbound: email, numbering, links, documents
+        services.AddOptions<SmtpOptions>().Bind(configuration.GetSection(SmtpOptions.SectionName));
+        services.AddOptions<AppOptions>().Bind(configuration.GetSection(AppOptions.SectionName));
+        services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        services.AddSingleton<IAppUrls, AppUrls>();
+        services.AddSingleton<IQuotePdfRenderer, Documents.QuestQuotePdfRenderer>();
+        services.AddScoped<ISequenceGenerator, SequenceGenerator>();
         services.AddScoped<IDemoDataService, DemoDataService>();
 
         // CRM read services

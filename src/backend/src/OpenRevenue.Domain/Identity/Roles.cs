@@ -18,7 +18,9 @@ public static class Policies
     /// <summary>Admin or Finance.</summary>
     public const string Finance = "Finance";
     public const string Admin = "Admin";
-    /// <summary>Customer portal users.</summary>
+    /// <summary>Admin or SalesRep: create, edit and send quotes.</summary>
+    public const string Sales = "Sales";
+        /// <summary>Customer portal users.</summary>
     public const string Customer = "Customer";
 }
 

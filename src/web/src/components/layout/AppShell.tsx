@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, Outlet } from '@tanstack/react-router'
-import { Building2, Handshake, Home, LogOut, Menu, Monitor, Moon, Sparkles, Sun, Users, X, type LucideIcon } from 'lucide-react'
+import { BadgeCheck, Building2, FileText, Handshake, Home, LogOut, Menu, Monitor, Moon, Package, Sparkles, Sun, Users, X, type LucideIcon } from 'lucide-react'
+import { useListPendingApprovals } from '@/api/generated/endpoints/quotes/quotes'
 import { useGetSystemInfo } from '@/api/generated/endpoints/system/system'
 import { Logo } from '@/components/brand/Logo'
 import { GlobalSearch } from '@/components/crm/GlobalSearch'
@@ -17,6 +18,8 @@ interface NavItem {
   icon: LucideIcon
   /** Roles allowed to see the item; omitted = every signed-in user. */
   roles?: string[]
+  /** Shows a live count badge (approvals inbox). */
+  badge?: 'approvals'
 }
 
 const STAFF = [ROLES.Admin, ROLES.SalesRep, ROLES.Finance]
@@ -27,6 +30,9 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/deals', label: 'Deals', icon: Handshake, roles: STAFF },
   { to: '/companies', label: 'Companies', icon: Building2, roles: STAFF },
   { to: '/contacts', label: 'Contacts', icon: Users, roles: STAFF },
+  { to: '/quotes', label: 'Quotes', icon: FileText, roles: STAFF },
+  { to: '/approvals', label: 'Approvals', icon: BadgeCheck, roles: [ROLES.Admin, ROLES.Finance], badge: 'approvals' },
+  { to: '/catalog', label: 'Catalog', icon: Package, roles: STAFF },
 ]
 
 export function AppShell() {
@@ -76,7 +82,8 @@ export function AppShell() {
               activeOptions={{ exact: item.to === '/' }}
             >
               <item.icon className="size-4" aria-hidden />
-              {item.label}
+              <span className="flex-1">{item.label}</span>
+              {item.badge === 'approvals' && <ApprovalsCount />}
             </Link>
           ))}
         </nav>
@@ -101,6 +108,17 @@ export function AppShell() {
         </main>
       </div>
     </div>
+  )
+}
+
+/** Live count of approval steps waiting on the signed-in user. */
+function ApprovalsCount() {
+  const { data } = useListPendingApprovals({ query: { refetchInterval: 60_000 } })
+  if (!data || data.length === 0) return null
+  return (
+    <span className="rounded-full bg-accent px-1.5 text-[11px] font-semibold text-accent-foreground" aria-label={`${data.length} waiting`}>
+      {data.length}
+    </span>
   )
 }
 

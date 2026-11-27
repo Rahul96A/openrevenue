@@ -16,6 +16,7 @@ internal sealed class DemoDataService(
     ITenantContext tenantContext,
     DemoSeeder seeder,
     DemoCrmSeeder crmSeeder,
+    DemoCpqSeeder cpqSeeder,
     IOptions<SeedOptions> options,
     ILogger<DemoDataService> logger) : IDemoDataService
 {
@@ -29,16 +30,26 @@ internal sealed class DemoDataService(
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        // Children first; FKs are RESTRICT. Phase 3+ tables are added here as they appear.
+        // Children first; FKs are RESTRICT except quote lines/approvals, which cascade with their quote.
+        await db.Quotes.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
         await db.Activities.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
         await db.Deals.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
         await db.Contacts.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
         await db.Companies.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
+        await db.PriceBookEntries.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
+        await db.PriceBooks.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
+        await db.Products.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
+        await db.DiscountRules.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
+        await db.QuoteTemplates.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
+        await db.NumberSequences.Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
         db.ChangeTracker.Clear();
 
-        var summary = await crmSeeder.SeedAsync(await seeder.GetStaffIdsAsync(cancellationToken), cancellationToken);
+        var staff = await seeder.GetStaffIdsAsync(cancellationToken);
+        var summary = await crmSeeder.SeedAsync(staff, cancellationToken);
+        var (products, quotes) = await cpqSeeder.SeedAsync(staff, cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
+        summary = summary with { Products = products, Quotes = quotes };
         logger.LogWarning("Demo data reset for tenant {TenantId}: {Summary}", tenantId, summary);
         return summary;
     }

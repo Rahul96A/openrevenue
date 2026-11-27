@@ -15,7 +15,8 @@ export function invalidateApi(queryClient: QueryClient, ...prefixes: string[]) {
 export function problemMessage(error: unknown, fallback = 'Something went wrong. Please try again.') {
   if (error instanceof ApiError) {
     if (error.status === 403) return 'You don’t have permission to do that.'
-    return error.problem.detail ?? error.problem.title ?? fallback
+    const firstFieldError = error.problem.errors ? Object.values(error.problem.errors).flat()[0] : undefined
+    return firstFieldError ?? error.problem.detail ?? error.problem.title ?? fallback
   }
   return fallback
 }

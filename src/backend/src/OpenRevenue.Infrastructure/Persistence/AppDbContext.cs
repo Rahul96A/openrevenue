@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using OpenRevenue.Application.Abstractions;
 using OpenRevenue.Domain.Common;
+using OpenRevenue.Domain.Catalog;
+using OpenRevenue.Domain.Cpq;
 using OpenRevenue.Domain.Crm;
 using OpenRevenue.Domain.Tenants;
 using OpenRevenue.Infrastructure.Identity;
@@ -33,6 +35,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
     public DbSet<Contact> Contacts => Set<Contact>();
     public DbSet<Deal> Deals => Set<Deal>();
     public DbSet<ActivityLog> Activities => Set<ActivityLog>();
+    public DbSet<Product> Products => Set<Product>();
+    public DbSet<PriceBook> PriceBooks => Set<PriceBook>();
+    public DbSet<PriceBookEntry> PriceBookEntries => Set<PriceBookEntry>();
+    public DbSet<DiscountRule> DiscountRules => Set<DiscountRule>();
+    public DbSet<QuoteTemplate> QuoteTemplates => Set<QuoteTemplate>();
+    public DbSet<Quote> Quotes => Set<Quote>();
+    public DbSet<QuoteLineItem> QuoteLineItems => Set<QuoteLineItem>();
+    public DbSet<QuoteApproval> QuoteApprovals => Set<QuoteApproval>();
+    public DbSet<Configurations.NumberSequence> NumberSequences => Set<Configurations.NumberSequence>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
@@ -45,9 +56,20 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
         base.OnModelCreating(builder);
         builder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
 
+        // The tenants table itself is scoped too: queries like "the tenant's currency" can only ever see
+        // the caller's own tenant. Login and seeding opt out explicitly with IgnoreQueryFilters().
+        builder.Entity<Tenant>().HasQueryFilter(QueryFilters.Tenant, t => t.Id == CurrentTenantId);
+
         foreach (var entityType in builder.Model.GetEntityTypes().Where(t => t.BaseType is null))
         {
             var clrType = entityType.ClrType;
+
+            // Domain entities assign their own UUIDv7 ids. Declaring the key as never store-generated lets EF
+            // treat new children found through navigations (e.g. quote lines) as inserts instead of updates.
+            if (typeof(Entity).IsAssignableFrom(clrType))
+            {
+                builder.Entity(clrType).Property(nameof(Entity.Id)).ValueGeneratedNever();
+            }
             if (typeof(ITenantEntity).IsAssignableFrom(clrType))
             {
                 ApplyTenantFilterMethod.MakeGenericMethod(clrType).Invoke(this, [builder]);
