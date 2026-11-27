@@ -1,5 +1,5 @@
 import { createRootRouteWithContext, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router'
-import type { CompanySort, ContractStatus, QuoteStatus } from '@/api/generated/model'
+import type { CompanySort, ContractStatus, InvoiceStatus, QuoteStatus, SubscriptionStatus } from '@/api/generated/model'
 import type { AuthContextValue } from '@/lib/auth'
 import { ROLES } from '@/lib/roles'
 import { AppShell } from '@/components/layout/AppShell'
@@ -20,6 +20,15 @@ import { QUOTE_STATUSES } from '@/lib/cpq'
 import { ContractsPage, type ContractsSearch } from '@/pages/contracts/ContractsPage'
 import { ContractDetailPage } from '@/pages/contracts/ContractDetailPage'
 import { PublicQuotePage } from '@/pages/public/PublicQuotePage'
+import { PayPage } from '@/pages/public/PayPage'
+import { PortalShell } from '@/components/layout/PortalShell'
+import { InvoicesPage, type InvoicesSearch } from '@/pages/billing/InvoicesPage'
+import { InvoiceDetailPage } from '@/pages/billing/InvoiceDetailPage'
+import { SubscriptionsPage, type SubscriptionsSearch } from '@/pages/billing/SubscriptionsPage'
+import { SubscriptionDetailPage } from '@/pages/billing/SubscriptionDetailPage'
+import { PortalHomePage, PortalInvoicePage, PortalInvoicesPage } from '@/pages/portal/PortalPages'
+import { PortalSignInPage, type PortalSignInSearch } from '@/pages/portal/PortalSignInPage'
+import { INVOICE_STATUSES, SUBSCRIPTION_STATUSES } from '@/lib/billing'
 
 export interface RouterContext {
   auth: AuthContextValue
@@ -63,6 +72,10 @@ const appRoute = createRoute({
 const homeRoute = createRoute({
   getParentRoute: () => appRoute,
   path: '/',
+  // Customers live in the portal; the staff home is the pipeline overview.
+  beforeLoad: ({ context }) => {
+    if (context.auth.hasRole(ROLES.Customer) && !context.auth.hasRole(ROLES.Admin, ROLES.SalesRep, ROLES.Finance)) throw redirect({ to: '/portal' })
+  },
   component: HomePage,
 })
 
@@ -172,7 +185,7 @@ const approvalsRoute = createRoute({
   component: ApprovalsPage,
 })
 
-const CATALOG_TABS: CatalogTab[] = ['products', 'price-books', 'guardrails', 'templates']
+const CATALOG_TABS: CatalogTab[] = ['products', 'price-books', 'guardrails', 'templates', 'tax']
 const catalogRoute = createRoute({
   getParentRoute: () => staffRoute,
   path: '/catalog',
@@ -223,9 +236,105 @@ const contractRoute = createRoute({
   },
 })
 
+const invoicesRoute = createRoute({
+  getParentRoute: () => staffRoute,
+  path: '/invoices',
+  validateSearch: (s: Record<string, unknown>): InvoicesSearch => ({
+    search: str(s.search),
+    status: INVOICE_STATUSES.includes(s.status as InvoiceStatus) ? (s.status as InvoiceStatus) : undefined,
+    open: s.open === true || s.open === 'true' ? true : undefined,
+    page: positiveInt(s.page),
+  }),
+  component: function InvoicesRoute() {
+    const search = invoicesRoute.useSearch()
+    const navigate = invoicesRoute.useNavigate()
+    return <InvoicesPage search={search} onSearchChange={(next) => void navigate({ search: next, replace: true })} />
+  },
+})
+
+const invoiceRoute = createRoute({
+  getParentRoute: () => staffRoute,
+  path: '/invoices/$invoiceId',
+  component: function InvoiceRoute() {
+    const { invoiceId } = invoiceRoute.useParams()
+    return <InvoiceDetailPage key={invoiceId} invoiceId={invoiceId} />
+  },
+})
+
+const subscriptionsRoute = createRoute({
+  getParentRoute: () => staffRoute,
+  path: '/subscriptions',
+  validateSearch: (s: Record<string, unknown>): SubscriptionsSearch => ({
+    search: str(s.search),
+    status: SUBSCRIPTION_STATUSES.includes(s.status as SubscriptionStatus) ? (s.status as SubscriptionStatus) : undefined,
+    page: positiveInt(s.page),
+  }),
+  component: function SubscriptionsRoute() {
+    const search = subscriptionsRoute.useSearch()
+    const navigate = subscriptionsRoute.useNavigate()
+    return <SubscriptionsPage search={search} onSearchChange={(next) => void navigate({ search: next, replace: true })} />
+  },
+})
+
+const subscriptionRoute = createRoute({
+  getParentRoute: () => staffRoute,
+  path: '/subscriptions/$subscriptionId',
+  component: function SubscriptionRoute() {
+    const { subscriptionId } = subscriptionRoute.useParams()
+    return <SubscriptionDetailPage key={subscriptionId} subscriptionId={subscriptionId} />
+  },
+})
+
+/** Hosted payment page behind a payment link (no login). */
+const payRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/pay/$token',
+  component: function PayRoute() {
+    const { token } = payRoute.useParams()
+    return <PayPage token={token} />
+  },
+})
+
+/** Passwordless customer sign-in (request a link, or redeem the emailed one). */
+const portalSignInRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/portal/sign-in',
+  validateSearch: (s: Record<string, unknown>): PortalSignInSearch => ({ email: str(s.email), token: str(s.token) }),
+  component: function PortalSignInRoute() {
+    return <PortalSignInPage search={portalSignInRoute.useSearch()} />
+  },
+})
+
+/** Customer portal: customer accounts only, scoped to their company by the API. */
+const portalRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/portal',
+  beforeLoad: ({ context, location }) => {
+    if (!context.auth.isAuthenticated) throw redirect({ to: '/login', search: { redirect: location.href } })
+    if (!context.auth.hasRole(ROLES.Customer)) throw redirect({ to: '/' })
+  },
+  component: PortalShell,
+})
+
+const portalHomeRoute = createRoute({ getParentRoute: () => portalRoute, path: '/', component: PortalHomePage })
+const portalInvoicesRoute = createRoute({ getParentRoute: () => portalRoute, path: '/invoices', component: PortalInvoicesPage })
+const portalInvoiceRoute = createRoute({
+  getParentRoute: () => portalRoute,
+  path: '/invoices/$invoiceId',
+  validateSearch: (s: Record<string, unknown>): { paid?: string } => ({ paid: str(s.paid) }),
+  component: function PortalInvoiceRoute() {
+    const { invoiceId } = portalInvoiceRoute.useParams()
+    const { paid } = portalInvoiceRoute.useSearch()
+    return <PortalInvoicePage key={invoiceId} invoiceId={invoiceId} paidToken={paid} />
+  },
+})
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
   publicQuoteRoute,
+  payRoute,
+  portalSignInRoute,
+  portalRoute.addChildren([portalHomeRoute, portalInvoicesRoute, portalInvoiceRoute]),
   appRoute.addChildren([
     homeRoute,
     staffRoute.addChildren([
@@ -241,6 +350,10 @@ const routeTree = rootRoute.addChildren([
       catalogRoute,
       contractsRoute,
       contractRoute,
+      invoicesRoute,
+      invoiceRoute,
+      subscriptionsRoute,
+      subscriptionRoute,
     ]),
   ]),
 ])

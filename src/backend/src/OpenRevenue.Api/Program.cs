@@ -56,6 +56,9 @@ try
     app.MapCpqEndpoints();
     app.MapPublicQuoteEndpoints();
     app.MapContractEndpoints();
+    app.MapBillingEndpoints();
+    app.MapPortalEndpoints();
+    app.MapPublicPaymentEndpoints();
     app.MapJobsDashboard();
 
     // Build-time OpenAPI generation boots the app without a database.

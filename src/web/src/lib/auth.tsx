@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { login as loginRequest } from '@/api/generated/endpoints/auth/auth'
-import type { UserDto } from '@/api/generated/model'
+import { login as loginRequest, verifyMagicLink } from '@/api/generated/endpoints/auth/auth'
+import type { AuthResponse, UserDto } from '@/api/generated/model'
 import { setAccessToken, UNAUTHORIZED_EVENT } from '@/api/http'
 
 const STORAGE_KEY = 'openrevenue.session'
@@ -17,6 +17,10 @@ export interface AuthContextValue {
   isAuthenticated: boolean
   hasRole: (...roles: string[]) => boolean
   login: (email: string, password: string) => Promise<UserDto>
+  /** Customer portal sign-in from an emailed one-time link. */
+  signInWithMagicLink: (email: string, token: string) => Promise<UserDto>
+  /** Short-lived access token for SignalR (sent as a query parameter on the websocket). */
+  accessToken: string | null
   logout: () => void
 }
 
@@ -52,14 +56,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.clear()
   }, [queryClient])
 
-  const login = useCallback(async (email: string, password: string) => {
-    const response = await loginRequest({ email, password })
+  const startSession = useCallback((response: AuthResponse) => {
     const next: Session = { accessToken: response.accessToken, expiresAt: response.expiresAt, user: response.user }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
     setAccessToken(next.accessToken)
     setSession(next)
     return response.user
   }, [])
+
+  const login = useCallback(async (email: string, password: string) => startSession(await loginRequest({ email, password })), [startSession])
+
+  const signInWithMagicLink = useCallback(
+    async (email: string, token: string) => startSession(await verifyMagicLink({ email, token })),
+    [startSession],
+  )
 
   // Any 401 from the API with a token means the session is no longer valid.
   useEffect(() => {
@@ -81,9 +91,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isAuthenticated: session !== null,
       hasRole: (...roles) => roles.some((r) => session?.user.roles.includes(r)),
       login,
+      signInWithMagicLink,
+      accessToken: session?.accessToken ?? null,
       logout,
     }),
-    [session, login, logout],
+    [session, login, signInWithMagicLink, logout],
   )
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

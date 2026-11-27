@@ -26,6 +26,10 @@ internal sealed class JwtTokenService(IOptions<JwtOptions> options, TimeProvider
             new(AppClaims.TenantId, user.TenantId.ToString()),
         };
         claims.AddRange(user.Roles.Select(r => new Claim("role", r)));
+        if (user.CompanyId is { } companyId)
+        {
+            claims.Add(new Claim(AppClaims.CompanyId, companyId.ToString()));
+        }
 
         var token = _handler.CreateToken(new SecurityTokenDescriptor
         {

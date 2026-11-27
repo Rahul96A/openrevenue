@@ -8,6 +8,9 @@ public interface ICurrentUser
     string? Email { get; }
     string? DisplayName { get; }
     Guid? TenantId { get; }
+
+    /// <summary>Customer-portal users: the company they belong to.</summary>
+    Guid? CompanyId { get; }
     IReadOnlyCollection<string> Roles { get; }
     bool IsInRole(string role);
 

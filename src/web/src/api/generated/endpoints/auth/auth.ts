@@ -29,6 +29,8 @@ import type {
   HttpValidationProblemDetails,
   LoginCommand,
   ProblemDetails,
+  RedeemMagicLinkCommand,
+  RequestMagicLinkCommand,
   UserDto
 } from '../../model';
 
@@ -245,3 +247,145 @@ export function useGetCurrentUser<TData = Awaited<ReturnType<typeof getCurrentUs
 
 
 
+export const getRequestMagicLinkUrl = () => {
+
+
+
+
+  return `/api/auth/magic-link`
+}
+
+/**
+ * @summary Email a one-time portal sign-in link (customer accounts)
+ */
+export const requestMagicLink = async (requestMagicLinkCommand: RequestMagicLinkCommand, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getRequestMagicLinkUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(requestMagicLinkCommand)
+  }
+);}
+
+
+
+
+
+export const getRequestMagicLinkMutationKey = () => ['requestMagicLink'] as const;
+
+export const getRequestMagicLinkMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestMagicLink>>, TError,RequestMagicLinkMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestMagicLink>>, TError,RequestMagicLinkMutationVariables, TContext> => {
+
+const mutationKey = getRequestMagicLinkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestMagicLink>>, RequestMagicLinkMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestMagicLink(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestMagicLinkMutationResult = NonNullable<Awaited<ReturnType<typeof requestMagicLink>>>
+    export type RequestMagicLinkMutationBody = RequestMagicLinkCommand
+    export type RequestMagicLinkMutationError = HttpValidationProblemDetails
+    export type RequestMagicLinkMutationVariables = {data: RequestMagicLinkCommand}
+
+    /** @summary Email a one-time portal sign-in link (customer accounts) */
+export const useRequestMagicLink = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestMagicLink>>, TError,RequestMagicLinkMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof requestMagicLink>>,
+        TError,
+        RequestMagicLinkMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRequestMagicLinkMutationOptions(options), queryClient);
+    }
+    export const getVerifyMagicLinkUrl = () => {
+
+
+
+
+  return `/api/auth/magic-link/verify`
+}
+
+/**
+ * @summary Exchange a magic-link token for an access token
+ */
+export const verifyMagicLink = async (redeemMagicLinkCommand: RedeemMagicLinkCommand, options?: Parameters<typeof apiFetch>[1]): Promise<AuthResponse> => {
+
+  return apiFetch<AuthResponse>(getVerifyMagicLinkUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(redeemMagicLinkCommand)
+  }
+);}
+
+
+
+
+
+export const getVerifyMagicLinkMutationKey = () => ['verifyMagicLink'] as const;
+
+export const getVerifyMagicLinkMutationOptions = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyMagicLink>>, TError,VerifyMagicLinkMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyMagicLink>>, TError,VerifyMagicLinkMutationVariables, TContext> => {
+
+const mutationKey = getVerifyMagicLinkMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyMagicLink>>, VerifyMagicLinkMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  verifyMagicLink(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyMagicLinkMutationResult = NonNullable<Awaited<ReturnType<typeof verifyMagicLink>>>
+    export type VerifyMagicLinkMutationBody = RedeemMagicLinkCommand
+    export type VerifyMagicLinkMutationError = HttpValidationProblemDetails | ProblemDetails
+    export type VerifyMagicLinkMutationVariables = {data: RedeemMagicLinkCommand}
+
+    /** @summary Exchange a magic-link token for an access token */
+export const useVerifyMagicLink = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyMagicLink>>, TError,VerifyMagicLinkMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof verifyMagicLink>>,
+        TError,
+        VerifyMagicLinkMutationVariables,
+        TContext
+      > => {
+      return useMutation(getVerifyMagicLinkMutationOptions(options), queryClient);
+    }

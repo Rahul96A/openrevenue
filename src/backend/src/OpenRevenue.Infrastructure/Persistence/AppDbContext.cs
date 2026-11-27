@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using OpenRevenue.Application.Abstractions;
 using OpenRevenue.Domain.Common;
+using OpenRevenue.Domain.Billing;
 using OpenRevenue.Domain.Catalog;
 using OpenRevenue.Domain.Contracts;
 using OpenRevenue.Domain.Cpq;
@@ -46,6 +47,15 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
     public DbSet<QuoteApproval> QuoteApprovals => Set<QuoteApproval>();
     public DbSet<Signature> Signatures => Set<Signature>();
     public DbSet<Contract> Contracts => Set<Contract>();
+    public DbSet<Subscription> Subscriptions => Set<Subscription>();
+    public DbSet<SubscriptionItem> SubscriptionItems => Set<SubscriptionItem>();
+    public DbSet<SubscriptionChange> SubscriptionChanges => Set<SubscriptionChange>();
+    public DbSet<TaxRule> TaxRules => Set<TaxRule>();
+    public DbSet<Invoice> Invoices => Set<Invoice>();
+    public DbSet<InvoiceLine> InvoiceLines => Set<InvoiceLine>();
+    public DbSet<CreditNote> CreditNotes => Set<CreditNote>();
+    public DbSet<Payment> Payments => Set<Payment>();
+    public DbSet<PaymentLink> PaymentLinks => Set<PaymentLink>();
     public DbSet<Configurations.NumberSequence> NumberSequences => Set<Configurations.NumberSequence>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

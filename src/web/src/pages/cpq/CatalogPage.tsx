@@ -26,14 +26,16 @@ import { formatMoney } from '@/lib/format'
 import { ROLE_LABELS, ROLES } from '@/lib/roles'
 import { cn } from '@/lib/utils'
 import { PriceBooksTab } from './PriceBooksTab'
+import { TaxRulesTab } from './TaxRulesTab'
 
-export type CatalogTab = 'products' | 'price-books' | 'guardrails' | 'templates'
+export type CatalogTab = 'products' | 'price-books' | 'guardrails' | 'templates' | 'tax'
 
 const TABS: { id: CatalogTab; label: string }[] = [
   { id: 'products', label: 'Products' },
   { id: 'price-books', label: 'Price books' },
   { id: 'guardrails', label: 'Discount guardrails' },
   { id: 'templates', label: 'Quote templates' },
+  { id: 'tax', label: 'Tax rules' },
 ]
 
 export function CatalogPage({ tab, onTabChange }: { tab: CatalogTab; onTabChange: (tab: CatalogTab) => void }) {
@@ -47,7 +49,7 @@ export function CatalogPage({ tab, onTabChange }: { tab: CatalogTab; onTabChange
         title="Catalog"
         description={canManage ? 'Products, pricing and the guardrails that keep discounts in check.' : 'Products, pricing and discount guardrails (read-only for your role).'}
       />
-      <div role="tablist" aria-label="Catalog sections" className="flex gap-1 overflow-x-auto border-b">
+      <div role="tablist" aria-label="Catalog sections" className="flex gap-1 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--color-border)]">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -56,7 +58,7 @@ export function CatalogPage({ tab, onTabChange }: { tab: CatalogTab; onTabChange
             aria-selected={tab === t.id}
             onClick={() => onTabChange(t.id)}
             className={cn(
-              '-mb-px whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors',
+              'whitespace-nowrap border-b-2 px-3 py-2 text-sm font-medium transition-colors',
               tab === t.id ? 'border-primary text-foreground' : 'border-transparent text-muted-foreground hover:text-foreground',
             )}
           >
@@ -69,6 +71,7 @@ export function CatalogPage({ tab, onTabChange }: { tab: CatalogTab; onTabChange
         {tab === 'price-books' && <PriceBooksTab canManage={canManage} />}
         {tab === 'guardrails' && <GuardrailsTab canManage={canManage} />}
         {tab === 'templates' && <TemplatesTab canManage={isAdmin} />}
+        {tab === 'tax' && <TaxRulesTab canManage={canManage} />}
       </div>
     </div>
   )

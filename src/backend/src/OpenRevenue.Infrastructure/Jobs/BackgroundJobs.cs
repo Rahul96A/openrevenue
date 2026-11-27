@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OpenRevenue.Application.Abstractions;
 using OpenRevenue.Application.Common.Messaging;
+using OpenRevenue.Application.Features.Billing;
 using OpenRevenue.Application.Features.Contracts;
 using OpenRevenue.Infrastructure.Persistence;
 
@@ -27,6 +28,9 @@ public sealed class JobsOptions
 
     /// <summary>Cron (UTC) for 90/60/30-day renewal alerts, auto-renewals and expiries.</summary>
     public string ContractRenewalsCron { get; set; } = "0 7 * * *";
+
+    /// <summary>Cron (UTC) for the billing run: invoices due subscriptions, applies cancellations, marks overdue invoices.</summary>
+    public string BillingCron { get; set; } = "0 6 * * *";
 }
 
 /// <summary>Runs an Application request once per tenant, each in its own scope and tenant context.</summary>
@@ -60,6 +64,15 @@ public sealed class ContractRenewalsJob(TenantJobRunner runner)
         runner.RunForAllTenantsAsync(Id, () => new ProcessContractRenewalsCommand(), cancellationToken);
 }
 
+public sealed class BillingRunJob(TenantJobRunner runner)
+{
+    public const string Id = "billing-run";
+
+    [AutomaticRetry(Attempts = 2)]
+    public Task RunAsync(CancellationToken cancellationToken) =>
+        runner.RunForAllTenantsAsync(Id, () => new RunBillingCommand(), cancellationToken);
+}
+
 public static class BackgroundJobsSetup
 {
     public static IServiceCollection AddBackgroundJobs(this IServiceCollection services, IConfiguration configuration)
@@ -67,6 +80,7 @@ public static class BackgroundJobsSetup
         services.AddOptions<JobsOptions>().Bind(configuration.GetSection(JobsOptions.SectionName));
         services.AddScoped<TenantJobRunner>();
         services.AddScoped<ContractRenewalsJob>();
+        services.AddScoped<BillingRunJob>();
 
         var options = configuration.GetSection(JobsOptions.SectionName).Get<JobsOptions>() ?? new JobsOptions();
         if (!options.Enabled || BuildTimeTooling.IsActive)
@@ -96,8 +110,11 @@ public static class BackgroundJobsSetup
             return;
         }
 
-        services.GetRequiredService<IRecurringJobManager>().AddOrUpdate<ContractRenewalsJob>(
+        var recurring = services.GetRequiredService<IRecurringJobManager>();
+        recurring.AddOrUpdate<ContractRenewalsJob>(
             ContractRenewalsJob.Id, job => job.RunAsync(CancellationToken.None), options.ContractRenewalsCron);
+        recurring.AddOrUpdate<BillingRunJob>(
+            BillingRunJob.Id, job => job.RunAsync(CancellationToken.None), options.BillingCron);
     }
 
     public static void MapJobsDashboard(this IEndpointRouteBuilder app)

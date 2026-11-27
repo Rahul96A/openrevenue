@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using OpenRevenue.Domain.Billing;
 using OpenRevenue.Domain.Catalog;
 using OpenRevenue.Domain.Contracts;
 using OpenRevenue.Domain.Cpq;
@@ -25,6 +26,15 @@ public interface IAppDbContext
     DbSet<QuoteApproval> QuoteApprovals { get; }
     DbSet<Signature> Signatures { get; }
     DbSet<Contract> Contracts { get; }
+    DbSet<Subscription> Subscriptions { get; }
+    DbSet<SubscriptionItem> SubscriptionItems { get; }
+    DbSet<SubscriptionChange> SubscriptionChanges { get; }
+    DbSet<TaxRule> TaxRules { get; }
+    DbSet<Invoice> Invoices { get; }
+    DbSet<InvoiceLine> InvoiceLines { get; }
+    DbSet<CreditNote> CreditNotes { get; }
+    DbSet<Payment> Payments { get; }
+    DbSet<PaymentLink> PaymentLinks { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

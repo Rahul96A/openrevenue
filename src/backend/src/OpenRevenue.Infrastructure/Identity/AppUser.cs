@@ -13,6 +13,9 @@ public sealed class AppUser : IdentityUser<Guid>
 
     public Guid TenantId { get; set; }
     public required string DisplayName { get; set; }
+
+    /// <summary>Company a customer-portal user belongs to (null for staff).</summary>
+    public Guid? CompanyId { get; set; }
     public bool IsActive { get; set; } = true;
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? LastLoginAt { get; set; }

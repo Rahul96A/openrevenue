@@ -20,6 +20,8 @@ internal sealed class HttpCurrentUser(IHttpContextAccessor accessor) : ICurrentU
 
     public Guid? TenantId => ParseGuid(AppClaims.TenantId);
 
+    public Guid? CompanyId => ParseGuid(AppClaims.CompanyId);
+
     public IReadOnlyCollection<string> Roles =>
         Principal?.FindAll("role").Select(c => c.Value).ToArray() ?? [];
 

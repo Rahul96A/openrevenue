@@ -16,6 +16,7 @@ namespace OpenRevenue.Api.Tests.Infrastructure;
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string DemoPassword = "Demo123!";
+    public const string StripeWebhookSecret = "whsec_integration_tests_only";
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("pgvector/pgvector:pg16")
         .WithDatabase("openrevenue_tests")
@@ -32,6 +33,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimiting:AuthPermitPerMinute", "1000");
         builder.UseSetting("RateLimiting:PublicPermitPerMinute", "1000");
         builder.UseSetting("Jobs:Enabled", "false");
+        builder.UseSetting("Stripe:WebhookSecret", StripeWebhookSecret);
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IEmailSender>();

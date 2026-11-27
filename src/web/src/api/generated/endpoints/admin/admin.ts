@@ -16,6 +16,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  BillingRunSummary,
   DemoDataSummary,
   ProblemDetails,
   RenewalRunSummary
@@ -169,4 +170,75 @@ export const useRunContractRenewals = <TError = unknown,
         TContext
       > => {
       return useMutation(getRunContractRenewalsMutationOptions(options), queryClient);
+    }
+    export const getRunBillingUrl = () => {
+
+
+
+
+  return `/api/admin/jobs/billing/run`
+}
+
+/**
+ * @summary Run the daily billing job now for this workspace (invoice due subscriptions, apply cancellations, mark overdue)
+ */
+export const runBilling = async ( options?: Parameters<typeof apiFetch>[1]): Promise<BillingRunSummary> => {
+
+  return apiFetch<BillingRunSummary>(getRunBillingUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRunBillingMutationKey = () => ['runBilling'] as const;
+
+export const getRunBillingMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runBilling>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof runBilling>>, TError,void, TContext> => {
+
+const mutationKey = getRunBillingMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runBilling>>, void> = () => {
+
+
+          return  runBilling(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RunBillingMutationResult = NonNullable<Awaited<ReturnType<typeof runBilling>>>
+
+    export type RunBillingMutationError = unknown
+
+
+    /** @summary Run the daily billing job now for this workspace (invoice due subscriptions, apply cancellations, mark overdue) */
+export const useRunBilling = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runBilling>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof runBilling>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getRunBillingMutationOptions(options), queryClient);
     }

@@ -6,12 +6,14 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OpenRevenue.Application.Abstractions;
 using OpenRevenue.Infrastructure.Auth;
 using OpenRevenue.Infrastructure.Identity;
 using OpenRevenue.Infrastructure.Jobs;
 using OpenRevenue.Infrastructure.Outbound;
+using OpenRevenue.Infrastructure.Payments;
 using OpenRevenue.Infrastructure.Persistence;
 using OpenRevenue.Infrastructure.Persistence.Interceptors;
 using OpenRevenue.Infrastructure.Persistence.Seed;
@@ -59,7 +61,10 @@ public static class DependencyInjection
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(5);
             })
             .AddRoles<AppRole>()
-            .AddEntityFrameworkStores<AppDbContext>();
+            .AddEntityFrameworkStores<AppDbContext>()
+            .AddTokenProvider<DataProtectorTokenProvider<AppUser>>(IdentityService.MagicLinkProvider);
+        // Magic-link sign-in tokens expire quickly (and are single-use via the security stamp).
+        services.Configure<DataProtectionTokenProviderOptions>(o => o.TokenLifespan = TimeSpan.FromMinutes(15));
         services.AddScoped<IIdentityService, IdentityService>();
 
         // JWT
@@ -85,6 +90,7 @@ public static class DependencyInjection
         services.AddScoped<DemoCrmSeeder>();
         services.AddScoped<DemoCpqSeeder>();
         services.AddScoped<DemoContractSeeder>();
+        services.AddScoped<DemoBillingSeeder>();
         services.AddBackgroundJobs(configuration);
 
         // Outbound: email, numbering, links, documents
@@ -93,8 +99,35 @@ public static class DependencyInjection
         services.AddSingleton<IEmailSender, SmtpEmailSender>();
         services.AddSingleton<IAppUrls, AppUrls>();
         services.AddSingleton<IQuotePdfRenderer, Documents.QuestQuotePdfRenderer>();
+        services.AddSingleton<IInvoicePdfRenderer, Documents.QuestInvoicePdfRenderer>();
         services.AddScoped<ISequenceGenerator, SequenceGenerator>();
         services.AddScoped<IDemoDataService, DemoDataService>();
+
+        // Payments: Stripe in test mode when an sk_test_ key is configured, otherwise the built-in test checkout.
+        services.AddOptions<StripeOptions>().Bind(configuration.GetSection(StripeOptions.SectionName));
+        services.AddSingleton<StripeWebhookParser>();
+        services.AddScoped<StripePaymentGateway>();
+        services.AddScoped<SimulatedPaymentGateway>();
+        services.AddScoped<IPaymentGateway>(sp =>
+        {
+            var stripe = sp.GetRequiredService<IOptions<StripeOptions>>().Value;
+            if (stripe.IsTestModeConfigured)
+            {
+                return sp.GetRequiredService<StripePaymentGateway>();
+            }
+
+            if (stripe.IsLiveKey)
+            {
+                sp.GetRequiredService<ILoggerFactory>().CreateLogger("OpenRevenue.Payments")
+                    .LogError("A live Stripe key is configured. OpenRevenue only runs Stripe in test mode; using the built-in test checkout instead.");
+            }
+
+            return sp.GetRequiredService<SimulatedPaymentGateway>();
+        });
+
+        // Real-time notifications (SignalR)
+        services.AddSignalR();
+        services.AddScoped<IRealtimeNotifier, SignalRRealtimeNotifier>();
 
         // CRM read services
         services.AddScoped<IUserDirectory, UserDirectory>();

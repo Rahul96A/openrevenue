@@ -28,4 +28,5 @@ public static class AppClaims
 {
     public const string TenantId = "tenant_id";
     public const string DisplayName = "name";
+    public const string CompanyId = "company_id";
 }

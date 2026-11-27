@@ -97,10 +97,11 @@ The seed is deterministic C# (Bogus with a fixed seed and hand-written B2B copy)
 40 companies, 120 contacts, 60 deals spread across every pipeline stage, and roughly 280 timeline entries, including
 open and overdue tasks for each seller. Dates are relative to today, so the demo always looks current.
 Acme Corporation, Globex Industries and Initech are fixed anchor accounts used by the demo script. Their buyers are
-the three customer-portal personas.
+the three customer-portal personas and the billing contacts on their subscriptions, so invoices and receipts land in
+their Mailpit inboxes.
 
 To restore the seed before a meeting, sign in as the admin and use **Reset demo data** on the home page, or call
-`POST /api/admin/reset-demo`. This replaces companies, contacts, deals and activity in the demo tenant only. Users
+`POST /api/admin/reset-demo`. This replaces companies, contacts, deals, activity, quotes, contracts and billing data in the demo tenant only. Users
 and settings are kept. Set `Seed__AllowReset=false` to disable it.
 
 The CPQ seed adds 15 products, two price books ("Standard" and a "Partner & non-profit" book at 80% of list), four
@@ -122,8 +123,8 @@ expansion" deal has no quote on purpose, because the demo creates one live.
   directly. Sending creates an unguessable customer link, valid until the quote's valid-until date, and moves
   early-stage deals to Proposal. Revising creates the next version and supersedes the old one, which also revokes
   its link. The quote page can compare a version with the previous one.
-- **Email** goes through SMTP. Locally, every message lands in Mailpit (http://localhost:8125). Every outbound email
-  needs an explicit click and a confirmation step.
+- **Email** goes through SMTP. Locally, every message lands in Mailpit (http://localhost:8125). Emails a person sends from
+  the app (quotes, invoices) need an explicit click; the billing run emails new invoices and card receipts on its own.
 - **Numbers** (`Q-1001`, …) come from an atomic per-tenant counter, a single upsert statement that is safe under
   concurrency.
 
@@ -147,6 +148,62 @@ expansion" deal has no quote on purpose, because the demo creates one live.
   bound to localhost).
 - **Seed**: 18 contracts: one per won deal, plus 4 prior-year terms marked Renewed. Deals won through an accepted
   quote carry a full e-signature with a signed PDF.
+
+## Billing, payments and the customer portal
+
+- **Subscriptions** (`S-####`) start automatically when a quote is signed, from its lines. The billing cycle follows
+  the largest recurring line, and prices are converted to that cycle. The subscription is billed from the contract
+  start date, so the next billing run issues the first invoice (including one-time fees).
+- **Billing run**: a daily Hangfire job (`Jobs__BillingCron`, 06:00 UTC by default) bills every subscription whose
+  next billing date has arrived, **in advance** for the coming period. It catches up on missed periods, ends
+  subscriptions set to cancel at period end, applies open credit notes, and marks invoices past their due date as
+  overdue. Finance and admins can run it on demand from **Invoices → Run billing**. Running it twice on the same day
+  issues nothing new.
+- **Invoices** (`INV-####`) carry tax from the **Tax rules** table (Catalog → Tax rules), chosen by the customer
+  company's country and region; a region rule wins over a country rule, and rules can be tax-inclusive. The seeded
+  rates (US 7.25% demo, UK 20%, DE 19%, CA 5%) are demo values, not tax advice. Invoices are emailed with a portal
+  link and have a branded PDF. Finance can record manual payments (partial or full), issue credit notes, void unpaid
+  invoices and create card payment links.
+- **Mid-term changes**: changing a seat quantity shows a proration preview first. Upgrades are charged straight away
+  on a proration invoice for the remaining days of the period (with tax). Downgrades become a credit note applied to
+  the next invoice. **Cancel** stops renewal at the end of the paid period and can be undone until then.
+- **Card payments are test mode only.** Without Stripe keys, payment links open OpenRevenue's built-in test checkout
+  (`/pay/{token}`), which accepts only Stripe's documented test cards: `4242 4242 4242 4242` succeeds and
+  `4000 0000 0000 0002` is declined. Nothing is charged and card numbers are never stored. A payment is recorded
+  exactly once, however many times it is reported.
+- **Customer portal** (`/portal`): customers see their balance, invoices (with PDF download and **Pay**),
+  subscriptions and quotes, scoped to their own company by the API. They sign in with a password or a **magic link**
+  (`/portal/sign-in`) that works once and expires after 15 minutes; requesting one never reveals whether an email
+  has an account.
+- **Live updates**: a SignalR hub (`/hubs/notifications`) pushes invoice and payment events. Staff screens refresh and
+  show a toast when a customer pays; customers only receive events for their own company.
+- **Seed**: 18 subscriptions (14 active across monthly, quarterly and annual billing, 4 churned), about 170 invoices
+  produced by the real billing engine, payments with a realistic spread of late payers, 2 credit notes and 3
+  mid-term changes.
+
+### Using real Stripe test mode (optional)
+
+1. Create a free Stripe account and stay in **test mode**. Copy the test secret key (`sk_test_…`).
+2. Install the [Stripe CLI](https://docs.stripe.com/stripe-cli) and forward webhooks to the API:
+
+   ```bash
+   stripe login
+   stripe listen --forward-to localhost:5180/api/webhooks/stripe
+   ```
+
+   The CLI prints a webhook signing secret (`whsec_…`).
+3. Put both values in `.env` (never commit it) and restart the API:
+
+   ```bash
+   STRIPE_SECRET_KEY=sk_test_...
+   STRIPE_WEBHOOK_SECRET=whsec_...
+   docker compose up -d api
+   ```
+
+Payment links then open Stripe Checkout. The payment is recorded from the signed `checkout.session.completed`
+webhook, or when the customer returns to the portal if the webhook hasn't arrived yet. Live keys (`sk_live_…`) are
+refused: the API logs an error and keeps using the built-in test checkout. For local runs without Docker, use
+`dotnet user-secrets set "Stripe:SecretKey" "sk_test_..."` instead.
 
 ## Local development without Docker for the apps
 
@@ -183,7 +240,7 @@ Useful commands:
 | 2 | CRM core: companies, contacts, Kanban deal pipeline, timeline with notes/tasks, full-text search, seed + reset | ✅ |
 | 3 | Catalog (tiered pricing), CPQ quote builder, guardrails + multi-step approvals, versioning + diff, PDF, email | ✅ |
 | 4 | Public quote page, demo e-signature + signed PDF certificate, contracts, renewal calendar + Hangfire alerts | ✅ |
-| 5 | Subscriptions, billing job, invoices, Stripe test payments, customer portal | ⏳ |
+| 5 | Subscriptions + proration, daily billing run, invoices + tax, Stripe test payments, customer portal, live updates | ✅ |
 | 6 | Revenue reporting dashboard | ⏳ |
 | 7 | AI layer: `AiCostGuard`, Mock mode, six agents | ⏳ |
 | 8 | Playwright golden paths, full docs, demo script | ⏳ |

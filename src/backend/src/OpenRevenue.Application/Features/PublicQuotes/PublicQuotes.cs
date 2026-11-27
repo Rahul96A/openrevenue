@@ -5,8 +5,10 @@ using Microsoft.EntityFrameworkCore;
 using OpenRevenue.Application.Abstractions;
 using OpenRevenue.Application.Common.Exceptions;
 using OpenRevenue.Application.Common.Messaging;
+using OpenRevenue.Application.Features.Billing;
 using OpenRevenue.Application.Features.Crm;
 using OpenRevenue.Application.Features.Quotes;
+using OpenRevenue.Domain.Billing;
 using OpenRevenue.Domain.Catalog;
 using OpenRevenue.Domain.Contracts;
 using OpenRevenue.Domain.Cpq;
@@ -315,6 +317,19 @@ internal sealed class PublicQuoteHandlers(
             };
             db.Contracts.Add(contract);
 
+            // Subscription billed from the contract start; the next billing run issues the first invoice.
+            var subscription = SubscriptionFactory.FromQuote(quote, contract,
+                (int)await sequences.NextAsync(Sequences.Subscription, Sequences.DefaultStart, cancellationToken));
+            db.Subscriptions.Add(subscription);
+            db.SubscriptionChanges.Add(new SubscriptionChange
+            {
+                SubscriptionId = subscription.Id,
+                Kind = SubscriptionChangeKind.Created,
+                Description = $"Created from {quote.DisplayNumber} v{quote.Version} ({subscription.BillingCycle} billing)",
+                EffectiveDate = start,
+                ActorName = "System",
+            });
+
             // 3. Quote accepted (link stays usable for 180 days to download the signed copy); deal won.
             quote.Status = QuoteStatus.Accepted;
             quote.AcceptedAt = now;
@@ -332,6 +347,7 @@ internal sealed class PublicQuoteHandlers(
                     body: $"Quote {quote.DisplayNumber} accepted"));
             }
 
+            Log(quote, $"Subscription {subscription.DisplayNumber} created", $"{subscription.BillingCycle} billing of {subscription.RecurringAmountPerCycle:N2} {subscription.Currency}; first invoice on the next billing run", "System");
             Log(quote, $"Contract {contract.DisplayNumber} created", $"{contract.StartDate:MMM d, yyyy} – {contract.EndDate:MMM d, yyyy}, auto-renews", "System");
             await db.SaveChangesAsync(cancellationToken);
 

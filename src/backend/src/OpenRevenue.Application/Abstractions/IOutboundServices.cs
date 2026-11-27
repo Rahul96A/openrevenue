@@ -21,6 +21,10 @@ public static class Sequences
     public const long QuoteStart = 1001;
     public const string Contract = "contract";
     public const long ContractStart = 1001;
+    public const string Subscription = "subscription";
+    public const string Invoice = "invoice";
+    public const string CreditNote = "credit-note";
+    public const long DefaultStart = 1001;
 }
 
 /// <summary>Absolute URLs for links that leave the app (emails, public pages).</summary>
@@ -88,4 +92,73 @@ public interface IQuotePdfRenderer
 {
     /// <summary>Renders the quote; with a certificate, appends the signature certificate page.</summary>
     byte[] Render(QuotePdfModel model, SignatureCertificate? certificate = null);
+}
+
+// ---------------------------------------------------------------- Payments & realtime
+
+public sealed record CheckoutRequest(
+    Guid InvoiceId, string InvoiceNumber, decimal Amount, string Currency, string? CustomerEmail,
+    string LinkToken, Guid TenantId, string SuccessUrl, string CancelUrl);
+
+public sealed record CheckoutSession(string SessionId, string Url);
+
+public sealed record CheckoutStatus(bool Paid, decimal AmountPaid, string? PaymentReference);
+
+/// <summary>
+/// Hosted checkout. Stripe Checkout in test mode when a <c>sk_test_</c> key is configured; otherwise a clearly
+/// labelled simulated checkout page so demos work without Stripe credentials.
+/// </summary>
+public interface IPaymentGateway
+{
+    Domain.Billing.PaymentProvider Provider { get; }
+    Task<CheckoutSession> CreateCheckoutAsync(CheckoutRequest request, CancellationToken cancellationToken);
+
+    /// <summary>Looks the session up at the provider (null for the simulated gateway).</summary>
+    Task<CheckoutStatus?> GetCheckoutStatusAsync(string sessionId, CancellationToken cancellationToken);
+}
+
+/// <summary>Pushes events to connected browsers of the current tenant (and optionally one customer company).</summary>
+public interface IRealtimeNotifier
+{
+    Task PublishAsync(string eventName, object payload, Guid? companyId, CancellationToken cancellationToken);
+}
+
+public static class RealtimeEvents
+{
+    public const string InvoiceCreated = "invoiceCreated";
+    public const string InvoicePaid = "invoicePaid";
+    public const string PaymentRecorded = "paymentRecorded";
+}
+
+public sealed record InvoicePdfLine(string Description, string? Period, int Quantity, decimal UnitPrice, decimal Amount);
+
+public sealed record InvoicePdfModel(
+    string TenantName,
+    string AccentColor,
+    string InvoiceNumber,
+    string Status,
+    DateOnly IssueDate,
+    DateOnly DueDate,
+    string Currency,
+    string CompanyName,
+    string? CompanyAddress,
+    string? ContactName,
+    string? ContactEmail,
+    string? SubscriptionNumber,
+    IReadOnlyList<InvoicePdfLine> Lines,
+    decimal Subtotal,
+    string? TaxName,
+    decimal TaxRatePercent,
+    bool TaxInclusive,
+    decimal TaxTotal,
+    decimal Total,
+    decimal CreditApplied,
+    decimal AmountPaid,
+    decimal AmountDue,
+    string? PayUrl,
+    string? FooterText);
+
+public interface IInvoicePdfRenderer
+{
+    byte[] Render(InvoicePdfModel model);
 }

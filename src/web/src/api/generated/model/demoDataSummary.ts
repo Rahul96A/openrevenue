@@ -14,4 +14,6 @@ export interface DemoDataSummary {
   products?: number;
   quotes?: number;
   contracts?: number;
+  subscriptions?: number;
+  invoices?: number;
 }

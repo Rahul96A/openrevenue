@@ -57,6 +57,7 @@ public sealed class DemoSeeder(
     DemoCrmSeeder crmSeeder,
     DemoCpqSeeder cpqSeeder,
     DemoContractSeeder contractSeeder,
+    DemoBillingSeeder billingSeeder,
     TimeProvider clock,
     ILogger<DemoSeeder> logger)
 {
@@ -87,6 +88,12 @@ public sealed class DemoSeeder(
         {
             var contracts = await contractSeeder.SeedAsync(cancellationToken);
             logger.LogInformation("Seeded demo contracts and signatures: {Contracts} contracts", contracts);
+        }
+
+        if (!await db.Subscriptions.AnyAsync(cancellationToken))
+        {
+            var billing = await billingSeeder.SeedAsync(cancellationToken);
+            logger.LogInformation("Seeded demo billing history: {Billing}", billing);
         }
     }
 

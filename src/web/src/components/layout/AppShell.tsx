@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Outlet } from '@tanstack/react-router'
-import { BadgeCheck, Building2, FileText, ScrollText, Handshake, Home, LogOut, Menu, Monitor, Moon, Package, Sparkles, Sun, Users, X, type LucideIcon } from 'lucide-react'
+import { BadgeCheck, Building2, FileText, ScrollText, Handshake, Home, LogOut, Menu, Monitor, Moon, Package, Receipt, Repeat, Sparkles, Sun, Users, X, type LucideIcon } from 'lucide-react'
 import { useListPendingApprovals } from '@/api/generated/endpoints/quotes/quotes'
 import { useGetSystemInfo } from '@/api/generated/endpoints/system/system'
 import { Logo } from '@/components/brand/Logo'
@@ -8,6 +8,7 @@ import { GlobalSearch } from '@/components/crm/GlobalSearch'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/primitives'
 import { useAuth } from '@/lib/auth'
+import { useRealtimeUpdates } from '@/lib/realtime'
 import { ROLE_LABELS, ROLES } from '@/lib/roles'
 import { useTheme, type Theme } from '@/lib/theme'
 import { cn, initials } from '@/lib/utils'
@@ -32,6 +33,8 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/contacts', label: 'Contacts', icon: Users, roles: STAFF },
   { to: '/quotes', label: 'Quotes', icon: FileText, roles: STAFF },
   { to: '/contracts', label: 'Contracts', icon: ScrollText, roles: STAFF },
+  { to: '/subscriptions', label: 'Subscriptions', icon: Repeat, roles: STAFF },
+  { to: '/invoices', label: 'Invoices', icon: Receipt, roles: STAFF },
   { to: '/approvals', label: 'Approvals', icon: BadgeCheck, roles: [ROLES.Admin, ROLES.Finance], badge: 'approvals' },
   { to: '/catalog', label: 'Catalog', icon: Package, roles: STAFF },
 ]
@@ -41,6 +44,7 @@ export function AppShell() {
   const [mobileOpen, setMobileOpen] = useState(false)
   const items = NAV_ITEMS.filter((item) => !item.roles || hasRole(...item.roles))
   const isStaff = hasRole(...STAFF)
+  useRealtimeUpdates({ audience: 'staff' })
 
   return (
     <div className="flex min-h-dvh">
@@ -143,7 +147,7 @@ const THEME_META: Record<Theme, { icon: LucideIcon; label: string }> = {
   system: { icon: Monitor, label: 'System theme' },
 }
 
-function ThemeToggle() {
+export function ThemeToggle() {
   const { theme, setTheme } = useTheme()
   const next = THEME_ORDER[(THEME_ORDER.indexOf(theme) + 1) % THEME_ORDER.length]
   const Icon = THEME_META[theme].icon

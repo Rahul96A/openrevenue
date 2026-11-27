@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
+import { Link } from '@tanstack/react-router'
 import { ArrowRight, FileSignature, LineChart, Receipt } from 'lucide-react'
 import { ApiError } from '@/api/http'
 import { Logo } from '@/components/brand/Logo'
@@ -131,6 +132,12 @@ export function LoginPage() {
                   Sign in <ArrowRight aria-hidden />
                 </Button>
               </form>
+              <p className="mt-4 border-t pt-4 text-center text-sm text-muted-foreground">
+                Customer?{' '}
+                <Link to="/portal/sign-in" className="font-medium text-primary hover:underline">
+                  Email me a sign-in link
+                </Link>
+              </p>
             </CardContent>
           </Card>
 

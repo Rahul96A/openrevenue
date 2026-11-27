@@ -16,6 +16,11 @@ public static class DependencyInjection
         services.AddScoped<Features.Quotes.QuoteReader>();
         services.AddScoped<Features.Quotes.QuoteNotifier>();
         services.AddScoped<Features.PublicQuotes.PublicQuoteAccess>();
+        services.AddScoped<Features.Billing.BillingEngine>();
+        services.AddScoped<Features.Billing.BillingNotifier>();
+        services.AddScoped<Features.Billing.InvoiceReader>();
+        services.AddScoped<Features.Billing.PaymentLinkService>();
+        services.AddScoped<Features.Billing.PaymentCompletion>();
         services.AddValidatorsFromAssembly(assembly, includeInternalTypes: true);
 
         // Register every IRequestHandler<,> in this assembly (MediatR-style, without the dependency).
