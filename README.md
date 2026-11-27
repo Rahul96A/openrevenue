@@ -205,6 +205,33 @@ webhook, or when the customer returns to the portal if the webhook hasn't arrive
 refused: the API logs an error and keeps using the built-in test checkout. For local runs without Docker, use
 `dotnet user-secrets set "Stripe:SecretKey" "sk_test_..."` instead.
 
+## Revenue reporting
+
+**Reports** (staff only) shows, for a date range (default: the last 12 calendar months) and optionally one rep and
+one product:
+
+| Figure | How it is calculated |
+| --- | --- |
+| Quoted | First-year value of quotes **sent** in the range (superseded versions excluded) |
+| Billed | Invoices issued in the range, **excluding tax** (void and draft invoices excluded) |
+| Collected | Payments received in the range, excluding the tax share of each invoice |
+| MRR / ARR | Recurring subscription items per month, as of the range end (or today); ARR = MRR × 12. Past MRR undoes later seat changes |
+| New / churned MRR, churn rate | MRR of subscriptions started / canceled in the range; churn rate = churned MRR ÷ MRR at the range start |
+| Receivables aging | Unpaid balances (incl. tax) as of today, by days past due: 0–30, 31–60, 61–90, 90+ |
+| DSO | Open receivables ÷ invoiced in the trailing 90 days × 90 |
+| Pipeline by stage, win rate | Open deals now; won ÷ (won + lost) for deals closed in the range, per rep |
+| Top customers, revenue by product | Billed and collected in the range, open receivables and current MRR |
+
+- **Rep** means the deal owner (pipeline, win rate), the quote owner (quoted) and the subscription owner, falling
+  back to the account owner (billing, MRR, receivables). The **product** filter applies to revenue and MRR, not to
+  pipeline, win rate or receivables.
+- Only documents in the workspace currency are included; nothing is converted.
+- Every card has a **table view** and a **CSV** download (`GET /api/reports/{kind}/csv`, UTF-8 with BOM, values
+  that would run as spreadsheet formulas are neutralised). The same report functions (`GET /api/reports/{kind}`)
+  are the fixed set the Phase 7 Data Q&A agent will call — it never writes SQL.
+- The page refreshes itself when invoices are issued or paid (SignalR), so a customer payment shows up as collected
+  revenue without a reload.
+
 ## Local development without Docker for the apps
 
 ```bash
@@ -241,7 +268,7 @@ Useful commands:
 | 3 | Catalog (tiered pricing), CPQ quote builder, guardrails + multi-step approvals, versioning + diff, PDF, email | ✅ |
 | 4 | Public quote page, demo e-signature + signed PDF certificate, contracts, renewal calendar + Hangfire alerts | ✅ |
 | 5 | Subscriptions + proration, daily billing run, invoices + tax, Stripe test payments, customer portal, live updates | ✅ |
-| 6 | Revenue reporting dashboard | ⏳ |
+| 6 | Revenue reporting dashboard: quoted/billed/collected, MRR/ARR, churn, AR aging, DSO, pipeline, win rate, top customers, CSV | ✅ |
 | 7 | AI layer: `AiCostGuard`, Mock mode, six agents | ⏳ |
 | 8 | Playwright golden paths, full docs, demo script | ⏳ |
 

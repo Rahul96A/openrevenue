@@ -12,6 +12,7 @@ export * from './portal/portal';
 export * from './public-payment/public-payment';
 export * from './public-quote/public-quote';
 export * from './quotes/quotes';
+export * from './reports/reports';
 export * from './search/search';
 export * from './subscriptions/subscriptions';
 export * from './system/system';

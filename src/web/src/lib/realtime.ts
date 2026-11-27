@@ -32,7 +32,7 @@ export function useRealtimeUpdates({ audience }: { audience: 'staff' | 'customer
       .configureLogging(LogLevel.None)
       .build()
 
-    const refresh = () => invalidateApi(queryClient, '/api/invoices', '/api/subscriptions', '/api/portal', '/api/dashboard', '/api/activities')
+    const refresh = () => invalidateApi(queryClient, '/api/invoices', '/api/subscriptions', '/api/portal', '/api/dashboard', '/api/reports', '/api/activities')
     const describe = (e: InvoiceEvent) => (e.amount !== undefined && e.currency ? `${e.number} · ${new Intl.NumberFormat(undefined, { style: 'currency', currency: e.currency }).format(e.amount)}` : e.number)
 
     connection.on('invoiceCreated', (e: InvoiceEvent) => {

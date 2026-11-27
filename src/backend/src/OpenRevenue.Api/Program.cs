@@ -59,6 +59,7 @@ try
     app.MapBillingEndpoints();
     app.MapPortalEndpoints();
     app.MapPublicPaymentEndpoints();
+    app.MapReportEndpoints();
     app.MapJobsDashboard();
 
     // Build-time OpenAPI generation boots the app without a database.

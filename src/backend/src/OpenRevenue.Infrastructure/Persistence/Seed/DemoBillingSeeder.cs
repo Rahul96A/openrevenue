@@ -52,6 +52,9 @@ public sealed class DemoBillingSeeder(AppDbContext db, BillingEngine engine, ISe
         var quotes = await db.Quotes.Include(q => q.Lines).Where(q => quoteIds.Contains(q.Id)).ToDictionaryAsync(q => q.Id, ct);
         var deals = await db.Deals.Where(d => d.Stage == DealStage.ClosedWon).ToDictionaryAsync(d => d.Id, ct);
         var companies = await db.Companies.ToDictionaryAsync(c => c.Id, ct);
+        var catalog = await db.Products.ToDictionaryAsync(p => p.Sku, ct);
+        var listPrices = await db.PriceBookEntries.Where(e => e.PriceBook!.IsDefault)
+            .ToDictionaryAsync(e => e.ProductId, e => e.UnitPrice, ct);
         // The portal demo users are their companies' billing contacts, so invoices and receipts reach their inboxes.
         var customerEmails = DemoTenant.Users.Where(u => u.Role == Roles.Customer).Select(u => u.Email).ToList();
         var billingContacts = (await db.Contacts.Where(c => c.Email != null && customerEmails.Contains(c.Email)).ToListAsync(ct))
@@ -102,14 +105,19 @@ public sealed class DemoBillingSeeder(AppDbContext db, BillingEngine engine, ISe
             }
             else
             {
+                // Contracts signed outside OpenRevenue: seats from the catalog, at the price that matches the contract value.
                 var annual = contract.AnnualRecurringValue > 0 ? contract.AnnualRecurringValue : deals.GetValueOrDefault(contract.DealId)?.Amount ?? 12_000m;
+                var seat = catalog[annual >= 40_000m ? "OR-ENT" : "OR-PRO"];
+                var listPerYear = listPrices.GetValueOrDefault(seat.Id, seat.Sku == "OR-ENT" ? 1080m : 588m);
+                var quantity = (int)Math.Max(1, Math.Round(annual / listPerYear));
                 subscription.Items.Add(new SubscriptionItem
                 {
-                    Sku = "PLAT-SUB",
-                    Name = "Platform subscription",
-                    Unit = "plan",
-                    Quantity = 1,
-                    UnitPrice = decimal.Round(BillingMath.ToCycle(annual, BillingPeriod.Annual, cycle), 4),
+                    ProductId = seat.Id,
+                    Sku = seat.Sku,
+                    Name = seat.Name,
+                    Unit = seat.Unit,
+                    Quantity = quantity,
+                    UnitPrice = decimal.Round(BillingMath.ToCycle(annual / quantity, BillingPeriod.Annual, cycle), 4),
                 });
             }
 
@@ -143,7 +151,7 @@ public sealed class DemoBillingSeeder(AppDbContext db, BillingEngine engine, ISe
                 CreatedAt = ToTimestamp(start),
                 Items =
                 [
-                    new SubscriptionItem { Sku = "PRO-SEAT", Name = "Pro seat", Unit = "seat", Quantity = seats, UnitPrice = 49m },
+                    new SubscriptionItem { ProductId = catalog["OR-PRO"].Id, Sku = "OR-PRO", Name = catalog["OR-PRO"].Name, Unit = "seat", Quantity = seats, UnitPrice = 49m },
                 ],
             };
             db.Subscriptions.Add(subscription);

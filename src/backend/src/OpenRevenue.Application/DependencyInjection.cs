@@ -17,6 +17,7 @@ public static class DependencyInjection
         services.AddScoped<Features.Quotes.QuoteNotifier>();
         services.AddScoped<Features.PublicQuotes.PublicQuoteAccess>();
         services.AddScoped<Features.Billing.BillingEngine>();
+        services.AddScoped<Features.Reporting.ReportEngine>();
         services.AddScoped<Features.Billing.BillingNotifier>();
         services.AddScoped<Features.Billing.InvoiceReader>();
         services.AddScoped<Features.Billing.PaymentLinkService>();

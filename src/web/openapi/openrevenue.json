@@ -4545,6 +4545,208 @@
           }
         }
       }
+    },
+    "/api/reports/dashboard": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Revenue dashboard: quoted/billed/collected, MRR/ARR, churn, AR aging, DSO, pipeline, win rate, top customers",
+        "description": "Dates default to the last 12 months. Revenue excludes tax; receivables include it.",
+        "operationId": "GetRevenueDashboard",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ownerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevenueDashboardDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reports/{kind}": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "One report as a table",
+        "operationId": "GetReportTable",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ReportKind"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ownerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportTable"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reports/{kind}/csv": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Download one report as CSV",
+        "operationId": "ExportReportCsv",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/ReportKind"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "ownerId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4748,6 +4950,27 @@
         ]
       },
       "AgingBucketDto": {
+        "required": [
+          "label",
+          "amount",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "AgingBucketReportDto": {
         "required": [
           "label",
           "amount",
@@ -7167,6 +7390,32 @@
           }
         }
       },
+      "PipelineStageDto": {
+        "required": [
+          "stage",
+          "count",
+          "amount",
+          "weighted"
+        ],
+        "type": "object",
+        "properties": {
+          "stage": {
+            "$ref": "#/components/schemas/DealStage"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amount": {
+            "type": "number",
+            "format": "double"
+          },
+          "weighted": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "PortalPayResponse": {
         "required": [
           "url",
@@ -7698,6 +7947,40 @@
           },
           "isActive": {
             "type": "boolean"
+          }
+        }
+      },
+      "ProductRevenueDto": {
+        "required": [
+          "productId",
+          "productName",
+          "billed",
+          "collected",
+          "mrr"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "productName": {
+            "type": "string"
+          },
+          "billed": {
+            "type": "number",
+            "format": "double"
+          },
+          "collected": {
+            "type": "number",
+            "format": "double"
+          },
+          "mrr": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -8896,6 +9179,164 @@
           "None"
         ]
       },
+      "ReportColumn": {
+        "required": [
+          "key",
+          "label",
+          "type"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ReportColumnType"
+          }
+        }
+      },
+      "ReportColumnType": {
+        "enum": [
+          "Text",
+          "Money",
+          "Number",
+          "Percent",
+          "Month"
+        ]
+      },
+      "ReportFilter": {
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "ownerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "productId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "ReportKind": {
+        "enum": [
+          "Summary",
+          "Trend",
+          "ArAging",
+          "Pipeline",
+          "WinRate",
+          "TopCustomers",
+          "Products"
+        ]
+      },
+      "ReportOptionDto": {
+        "required": [
+          "id",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "ReportTable": {
+        "required": [
+          "kind",
+          "title",
+          "currency",
+          "columns",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/ReportKind"
+          },
+          "title": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportColumn"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array"
+            }
+          }
+        }
+      },
+      "RepWinRateDto": {
+        "required": [
+          "ownerId",
+          "ownerName",
+          "won",
+          "lost",
+          "winRatePercent",
+          "wonAmount"
+        ],
+        "type": "object",
+        "properties": {
+          "ownerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "ownerName": {
+            "type": "string"
+          },
+          "won": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lost": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "winRatePercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "wonAmount": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "RequestMagicLinkCommand": {
         "required": [
           "email"
@@ -8927,6 +9368,229 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "RevenueDashboardDto": {
+        "required": [
+          "filter",
+          "summary",
+          "trend",
+          "aging",
+          "pipeline",
+          "winRates",
+          "topCustomers",
+          "products",
+          "reps",
+          "productOptions",
+          "generatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "filter": {
+            "$ref": "#/components/schemas/ReportFilter"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/RevenueSummaryDto"
+          },
+          "trend": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RevenueTrendPointDto"
+            }
+          },
+          "aging": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgingBucketReportDto"
+            }
+          },
+          "pipeline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PipelineStageDto"
+            }
+          },
+          "winRates": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RepWinRateDto"
+            }
+          },
+          "topCustomers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopCustomerDto"
+            }
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductRevenueDto"
+            }
+          },
+          "reps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportOptionDto"
+            }
+          },
+          "productOptions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportOptionDto"
+            }
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RevenueSummaryDto": {
+        "required": [
+          "currency",
+          "quoted",
+          "billed",
+          "collected",
+          "mrr",
+          "arr",
+          "mrrAtStart",
+          "newMrr",
+          "churnedMrr",
+          "churnRatePercent",
+          "activeSubscriptions",
+          "subscriptionsChurned",
+          "openReceivables",
+          "overdueReceivables",
+          "dsoDays",
+          "dealsWon",
+          "dealsLost",
+          "winRatePercent",
+          "openPipeline",
+          "weightedPipeline"
+        ],
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "quoted": {
+            "type": "number",
+            "format": "double"
+          },
+          "billed": {
+            "type": "number",
+            "format": "double"
+          },
+          "collected": {
+            "type": "number",
+            "format": "double"
+          },
+          "mrr": {
+            "type": "number",
+            "format": "double"
+          },
+          "arr": {
+            "type": "number",
+            "format": "double"
+          },
+          "mrrAtStart": {
+            "type": "number",
+            "format": "double"
+          },
+          "newMrr": {
+            "type": "number",
+            "format": "double"
+          },
+          "churnedMrr": {
+            "type": "number",
+            "format": "double"
+          },
+          "churnRatePercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "activeSubscriptions": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "subscriptionsChurned": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "openReceivables": {
+            "type": "number",
+            "format": "double"
+          },
+          "overdueReceivables": {
+            "type": "number",
+            "format": "double"
+          },
+          "dsoDays": {
+            "type": "number",
+            "format": "double"
+          },
+          "dealsWon": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "dealsLost": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "winRatePercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "openPipeline": {
+            "type": "number",
+            "format": "double"
+          },
+          "weightedPipeline": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "RevenueTrendPointDto": {
+        "required": [
+          "month",
+          "quoted",
+          "billed",
+          "collected",
+          "mrr",
+          "newMrr",
+          "churnedMrr"
+        ],
+        "type": "object",
+        "properties": {
+          "month": {
+            "type": "string"
+          },
+          "quoted": {
+            "type": "number",
+            "format": "double"
+          },
+          "billed": {
+            "type": "number",
+            "format": "double"
+          },
+          "collected": {
+            "type": "number",
+            "format": "double"
+          },
+          "mrr": {
+            "type": "number",
+            "format": "double"
+          },
+          "newMrr": {
+            "type": "number",
+            "format": "double"
+          },
+          "churnedMrr": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -9563,6 +10227,42 @@
           }
         }
       },
+      "TopCustomerDto": {
+        "required": [
+          "companyId",
+          "companyName",
+          "billed",
+          "collected",
+          "openReceivables",
+          "mrr"
+        ],
+        "type": "object",
+        "properties": {
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyName": {
+            "type": "string"
+          },
+          "billed": {
+            "type": "number",
+            "format": "double"
+          },
+          "collected": {
+            "type": "number",
+            "format": "double"
+          },
+          "openReceivables": {
+            "type": "number",
+            "format": "double"
+          },
+          "mrr": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "UpdateContractRequest": {
         "required": [
           "renewalType",
@@ -9793,6 +10493,9 @@
     },
     {
       "name": "Public payment"
+    },
+    {
+      "name": "Reports"
     }
   ]
 }

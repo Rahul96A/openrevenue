@@ -29,6 +29,8 @@ import { SubscriptionDetailPage } from '@/pages/billing/SubscriptionDetailPage'
 import { PortalHomePage, PortalInvoicePage, PortalInvoicesPage } from '@/pages/portal/PortalPages'
 import { PortalSignInPage, type PortalSignInSearch } from '@/pages/portal/PortalSignInPage'
 import { INVOICE_STATUSES, SUBSCRIPTION_STATUSES } from '@/lib/billing'
+import { ReportsPage } from '@/pages/reports/ReportsPage'
+import { RANGE_PRESETS, type RangePreset, type ReportsSearch } from '@/lib/reports'
 
 export interface RouterContext {
   auth: AuthContextValue
@@ -285,6 +287,24 @@ const subscriptionRoute = createRoute({
   },
 })
 
+const isoDate = (v: unknown) => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : undefined)
+const reportsRoute = createRoute({
+  getParentRoute: () => staffRoute,
+  path: '/reports',
+  validateSearch: (s: Record<string, unknown>): ReportsSearch => ({
+    range: RANGE_PRESETS.some((p) => p.value === s.range) ? (s.range as RangePreset) : undefined,
+    from: isoDate(s.from),
+    to: isoDate(s.to),
+    owner: str(s.owner),
+    product: str(s.product),
+  }),
+  component: function ReportsRoute() {
+    const search = reportsRoute.useSearch()
+    const navigate = reportsRoute.useNavigate()
+    return <ReportsPage search={search} onSearchChange={(next) => void navigate({ search: next, replace: true })} />
+  },
+})
+
 /** Hosted payment page behind a payment link (no login). */
 const payRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -354,6 +374,7 @@ const routeTree = rootRoute.addChildren([
       invoiceRoute,
       subscriptionsRoute,
       subscriptionRoute,
+      reportsRoute,
     ]),
   ]),
 ])
