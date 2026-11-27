@@ -13,6 +13,6 @@
     <Using Include="Xunit" />
   </ItemGroup>
   <ItemGroup>
-    <ProjectReference Include="..\..\src\OpenRevenue.Domain\OpenRevenue.Domain.csproj" />
+    <ProjectReference Include="..\..\src\OpenRevenue.Application\OpenRevenue.Application.csproj" />
   </ItemGroup>
 </Project>

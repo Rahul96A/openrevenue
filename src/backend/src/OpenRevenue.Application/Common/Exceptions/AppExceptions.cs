@@ -15,3 +15,6 @@ public sealed class BusinessRuleException(string code, string message) : AppExce
 {
     public string Code { get; } = code;
 }
+
+/// <summary>The resource existed but is no longer available (e.g. an expired quote link). Maps to HTTP 410.</summary>
+public sealed class GoneException(string message) : AppException(message);

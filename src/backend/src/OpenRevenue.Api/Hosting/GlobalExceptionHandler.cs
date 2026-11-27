@@ -24,6 +24,7 @@ internal sealed class GlobalExceptionHandler(IProblemDetailsService problemDetai
             UnauthorizedException e => Problem(StatusCodes.Status401Unauthorized, "Unauthorized", e.Message),
             ForbiddenException e => Problem(StatusCodes.Status403Forbidden, "Forbidden", e.Message),
             NotFoundException e => Problem(StatusCodes.Status404NotFound, "Not found", e.Message),
+            GoneException e => Problem(StatusCodes.Status410Gone, "No longer available", e.Message),
             BusinessRuleException e => WithCode(Problem(StatusCodes.Status422UnprocessableEntity, "Business rule violated", e.Message), e.Code),
             OperationCanceledException => Problem(499, "Request cancelled", null),
             _ => Problem(StatusCodes.Status500InternalServerError, "An unexpected error occurred.", null),

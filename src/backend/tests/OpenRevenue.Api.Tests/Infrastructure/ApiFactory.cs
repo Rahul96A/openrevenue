@@ -30,6 +30,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("AI:Mode", "Mock");
         builder.UseSetting("App:PublicBaseUrl", "http://app.test");
         builder.UseSetting("RateLimiting:AuthPermitPerMinute", "1000");
+        builder.UseSetting("RateLimiting:PublicPermitPerMinute", "1000");
+        builder.UseSetting("Jobs:Enabled", "false");
         builder.ConfigureTestServices(services =>
         {
             services.RemoveAll<IEmailSender>();

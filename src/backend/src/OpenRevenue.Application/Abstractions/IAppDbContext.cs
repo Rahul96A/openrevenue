@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OpenRevenue.Domain.Catalog;
+using OpenRevenue.Domain.Contracts;
 using OpenRevenue.Domain.Cpq;
 using OpenRevenue.Domain.Crm;
 using OpenRevenue.Domain.Tenants;
@@ -22,6 +23,8 @@ public interface IAppDbContext
     DbSet<Quote> Quotes { get; }
     DbSet<QuoteLineItem> QuoteLineItems { get; }
     DbSet<QuoteApproval> QuoteApprovals { get; }
+    DbSet<Signature> Signatures { get; }
+    DbSet<Contract> Contracts { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

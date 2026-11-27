@@ -17,7 +17,8 @@ import type {
 
 import type {
   DemoDataSummary,
-  ProblemDetails
+  ProblemDetails,
+  RenewalRunSummary
 } from '../../model';
 
 import { apiFetch } from '../../../http';
@@ -97,4 +98,75 @@ export const useResetDemo = <TError = ProblemDetails,
         TContext
       > => {
       return useMutation(getResetDemoMutationOptions(options), queryClient);
+    }
+    export const getRunContractRenewalsUrl = () => {
+
+
+
+
+  return `/api/admin/jobs/contract-renewals/run`
+}
+
+/**
+ * @summary Run the daily renewal job now for this workspace (90/60/30-day alerts, auto-renewals, expiries)
+ */
+export const runContractRenewals = async ( options?: Parameters<typeof apiFetch>[1]): Promise<RenewalRunSummary> => {
+
+  return apiFetch<RenewalRunSummary>(getRunContractRenewalsUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRunContractRenewalsMutationKey = () => ['runContractRenewals'] as const;
+
+export const getRunContractRenewalsMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runContractRenewals>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof runContractRenewals>>, TError,void, TContext> => {
+
+const mutationKey = getRunContractRenewalsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runContractRenewals>>, void> = () => {
+
+
+          return  runContractRenewals(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RunContractRenewalsMutationResult = NonNullable<Awaited<ReturnType<typeof runContractRenewals>>>
+
+    export type RunContractRenewalsMutationError = unknown
+
+
+    /** @summary Run the daily renewal job now for this workspace (90/60/30-day alerts, auto-renewals, expiries) */
+export const useRunContractRenewals = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runContractRenewals>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof runContractRenewals>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getRunContractRenewalsMutationOptions(options), queryClient);
     }

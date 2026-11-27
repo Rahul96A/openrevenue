@@ -61,6 +61,10 @@ public sealed class Quote : TenantEntity
     public DateTimeOffset? SentAt { get; set; }
     public DateTimeOffset? AcceptedAt { get; set; }
     public DateTimeOffset? DeclinedAt { get; set; }
+    public string? DeclineReason { get; set; }
+
+    /// <summary>First time the customer opened the public link.</summary>
+    public DateTimeOffset? ViewedAt { get; set; }
 
     /// <summary>Unguessable token for the public quote link (set when sent, cleared when superseded).</summary>
     public string? PublicToken { get; set; }

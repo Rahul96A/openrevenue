@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 import type { GuardrailEvaluationDto } from './guardrailEvaluationDto';
+import type { QuoteAcceptanceDto } from './quoteAcceptanceDto';
 import type { QuoteActionsDto } from './quoteActionsDto';
 import type { QuoteApprovalDto } from './quoteApprovalDto';
 import type { QuoteLineDto } from './quoteLineDto';
@@ -47,4 +48,9 @@ export interface QuoteDetailDto {
   acceptedAt: string | null;
   /** @nullable */
   updatedAt: string | null;
+  acceptance: null | QuoteAcceptanceDto;
+  /** @nullable */
+  declineReason: string | null;
+  /** @nullable */
+  viewedAt: string | null;
 }

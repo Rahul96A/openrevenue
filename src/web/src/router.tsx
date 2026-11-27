@@ -1,5 +1,5 @@
 import { createRootRouteWithContext, createRoute, createRouter, Outlet, redirect } from '@tanstack/react-router'
-import type { CompanySort, QuoteStatus } from '@/api/generated/model'
+import type { CompanySort, ContractStatus, QuoteStatus } from '@/api/generated/model'
 import type { AuthContextValue } from '@/lib/auth'
 import { ROLES } from '@/lib/roles'
 import { AppShell } from '@/components/layout/AppShell'
@@ -17,6 +17,9 @@ import { CatalogPage, type CatalogTab } from '@/pages/cpq/CatalogPage'
 import { QuoteBuilderPage } from '@/pages/cpq/QuoteBuilderPage'
 import { QuotesPage, type QuotesSearch } from '@/pages/cpq/QuotesPage'
 import { QUOTE_STATUSES } from '@/lib/cpq'
+import { ContractsPage, type ContractsSearch } from '@/pages/contracts/ContractsPage'
+import { ContractDetailPage } from '@/pages/contracts/ContractDetailPage'
+import { PublicQuotePage } from '@/pages/public/PublicQuotePage'
 
 export interface RouterContext {
   auth: AuthContextValue
@@ -183,8 +186,46 @@ const catalogRoute = createRoute({
   },
 })
 
+/** Customer-facing quote page (no login): the token in the URL is the credential. */
+const publicQuoteRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/q/$token',
+  component: function PublicQuoteRoute() {
+    const { token } = publicQuoteRoute.useParams()
+    return <PublicQuotePage token={token} />
+  },
+})
+
+const CONTRACT_STATUSES: ContractStatus[] = ['Active', 'Expired', 'Terminated', 'Renewed']
+const contractsRoute = createRoute({
+  getParentRoute: () => staffRoute,
+  path: '/contracts',
+  validateSearch: (s: Record<string, unknown>): ContractsSearch => ({
+    view: s.view === 'calendar' ? 'calendar' : undefined,
+    search: str(s.search),
+    status: CONTRACT_STATUSES.includes(s.status as ContractStatus) ? (s.status as ContractStatus) : undefined,
+    ending: [30, 60, 90, 180].includes(Number(s.ending)) ? Number(s.ending) : undefined,
+    page: positiveInt(s.page),
+  }),
+  component: function ContractsRoute() {
+    const search = contractsRoute.useSearch()
+    const navigate = contractsRoute.useNavigate()
+    return <ContractsPage search={search} onSearchChange={(next) => void navigate({ search: next, replace: true })} />
+  },
+})
+
+const contractRoute = createRoute({
+  getParentRoute: () => staffRoute,
+  path: '/contracts/$contractId',
+  component: function ContractRoute() {
+    const { contractId } = contractRoute.useParams()
+    return <ContractDetailPage key={contractId} contractId={contractId} />
+  },
+})
+
 const routeTree = rootRoute.addChildren([
   loginRoute,
+  publicQuoteRoute,
   appRoute.addChildren([
     homeRoute,
     staffRoute.addChildren([
@@ -198,6 +239,8 @@ const routeTree = rootRoute.addChildren([
       quoteRoute,
       approvalsRoute,
       catalogRoute,
+      contractsRoute,
+      contractRoute,
     ]),
   ]),
 ])

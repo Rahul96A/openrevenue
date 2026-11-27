@@ -127,6 +127,27 @@ expansion" deal has no quote on purpose, because the demo creates one live.
 - **Numbers** (`Q-1001`, …) come from an atomic per-tenant counter, a single upsert statement that is safe under
   concurrency.
 
+## E-signature, contracts and renewals
+
+- **Public quote page** (`/q/{token}`): the emailed link needs no login, because the 256-bit token is the
+  credential. The link stops working after the quote's valid-until date (the API returns `410 Gone`) and when the
+  quote is revised. After signing, the signer can still download the signed copy for 180 days. Public endpoints are
+  rate-limited per IP.
+- **Demo e-signature**: the customer types or draws a signature and confirms a consent statement. OpenRevenue records
+  the name, email, IP address (from `X-Forwarded-For`, behind our nginx), browser, timestamp and the SHA-256 of the
+  exact quote PDF they accepted. It then produces a signed PDF with a signature certificate page. This is clearly
+  labelled as a demo, not a certified e-signature provider.
+- **On signing**: the quote becomes Accepted, the deal becomes Closed won (with the amount set to the quote total),
+  and a contract (`C-####`) starts that day for 12 months with auto-renewal and a 30-day notice period. The owner and
+  the signer get emails.
+- **Renewals**: a daily Hangfire job (`Jobs__ContractRenewalsCron`, 07:00 UTC by default) creates a task and an email
+  for the owner 90, 60 and 30 days before each contract's end date, once per window. It also rolls auto-renewing
+  contracts into their next term and expires the rest. Admins can run it on demand from **Contracts → Run renewal
+  check**. The Hangfire dashboard is at http://localhost:5180/hangfire (enabled in docker compose; the API port is
+  bound to localhost).
+- **Seed**: 18 contracts: one per won deal, plus 4 prior-year terms marked Renewed. Deals won through an accepted
+  quote carry a full e-signature with a signed PDF.
+
 ## Local development without Docker for the apps
 
 ```bash
@@ -161,7 +182,7 @@ Useful commands:
 | 1 | Scaffold, docker compose, auth (Identity + JWT), tenants, CI | ✅ |
 | 2 | CRM core: companies, contacts, Kanban deal pipeline, timeline with notes/tasks, full-text search, seed + reset | ✅ |
 | 3 | Catalog (tiered pricing), CPQ quote builder, guardrails + multi-step approvals, versioning + diff, PDF, email | ✅ |
-| 4 | Public quote page, e-signature, contracts | ⏳ |
+| 4 | Public quote page, demo e-signature + signed PDF certificate, contracts, renewal calendar + Hangfire alerts | ✅ |
 | 5 | Subscriptions, billing job, invoices, Stripe test payments, customer portal | ⏳ |
 | 6 | Revenue reporting dashboard | ⏳ |
 | 7 | AI layer: `AiCostGuard`, Mock mode, six agents | ⏳ |

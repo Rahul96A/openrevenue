@@ -17,6 +17,7 @@ internal sealed class DemoDataService(
     DemoSeeder seeder,
     DemoCrmSeeder crmSeeder,
     DemoCpqSeeder cpqSeeder,
+    DemoContractSeeder contractSeeder,
     IOptions<SeedOptions> options,
     ILogger<DemoDataService> logger) : IDemoDataService
 {
@@ -31,6 +32,10 @@ internal sealed class DemoDataService(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
         // Children first; FKs are RESTRICT except quote lines/approvals, which cascade with their quote.
+        await db.Contracts.IgnoreQueryFilters().Where(x => x.TenantId == tenantId)
+            .ExecuteUpdateAsync(s => s.SetProperty(c => c.PreviousContractId, (Guid?)null), cancellationToken);
+        await db.Contracts.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
+        await db.Signatures.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
         await db.Quotes.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
         await db.Activities.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
         await db.Deals.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
@@ -47,9 +52,10 @@ internal sealed class DemoDataService(
         var staff = await seeder.GetStaffIdsAsync(cancellationToken);
         var summary = await crmSeeder.SeedAsync(staff, cancellationToken);
         var (products, quotes) = await cpqSeeder.SeedAsync(staff, cancellationToken);
+        var contracts = await contractSeeder.SeedAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        summary = summary with { Products = products, Quotes = quotes };
+        summary = summary with { Products = products, Quotes = quotes, Contracts = contracts };
         logger.LogWarning("Demo data reset for tenant {TenantId}: {Summary}", tenantId, summary);
         return summary;
     }

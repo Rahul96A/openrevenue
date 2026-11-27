@@ -99,7 +99,13 @@ public sealed record QuoteDetailDto(
     DateTimeOffset? SubmittedAt,
     DateTimeOffset? ApprovedAt,
     DateTimeOffset? AcceptedAt,
-    DateTimeOffset? UpdatedAt);
+    DateTimeOffset? UpdatedAt,
+    QuoteAcceptanceDto? Acceptance,
+    string? DeclineReason,
+    DateTimeOffset? ViewedAt);
+
+/// <summary>Who signed an accepted quote, and the contract it created.</summary>
+public sealed record QuoteAcceptanceDto(string SignerName, string SignerEmail, DateTimeOffset SignedAt, Guid? ContractId, int? ContractNumber);
 
 public sealed record CreateQuoteRequest(Guid DealId, Guid? PriceBookId, Guid? TemplateId, string? Title);
 

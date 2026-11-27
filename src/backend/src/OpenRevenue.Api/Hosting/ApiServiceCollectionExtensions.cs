@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using OpenRevenue.Application.Abstractions;
@@ -15,6 +16,12 @@ public static class ApiServiceCollectionExtensions
 {
     public const string CorsPolicy = "web";
     public const string AuthRateLimit = "auth";
+    public const string PublicRateLimit = "public";
+
+    private static void AddPerIpPolicy(RateLimiterOptions options, string name, int permitPerMinute) =>
+        options.AddPolicy(name, http => RateLimitPartition.GetFixedWindowLimiter(
+            http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions { PermitLimit = permitPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
 
     public static IServiceCollection AddApiServices(this IServiceCollection services, IConfiguration configuration)
     {
@@ -80,13 +87,22 @@ public static class ApiServiceCollectionExtensions
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.AddFixedWindowLimiter(AuthRateLimit, o =>
-            {
-                o.PermitLimit = configuration.GetValue("RateLimiting:AuthPermitPerMinute", 20);
-                o.Window = TimeSpan.FromMinutes(1);
-                o.QueueLimit = 0;
-            });
+            // Per client IP, so one noisy client can't lock everyone else out.
+            AddPerIpPolicy(options, AuthRateLimit, configuration.GetValue("RateLimiting:AuthPermitPerMinute", 20));
+            AddPerIpPolicy(options, PublicRateLimit, configuration.GetValue("RateLimiting:PublicPermitPerMinute", 60));
         });
+
+        // Behind our own nginx (docker compose), trust X-Forwarded-For so e-signatures record the client's IP.
+        if (configuration.GetValue("Api:TrustForwardedHeaders", false))
+        {
+            services.Configure<ForwardedHeadersOptions>(o =>
+            {
+                o.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                o.ForwardLimit = 1;
+                o.KnownIPNetworks.Clear();
+                o.KnownProxies.Clear();
+            });
+        }
 
         var origins = configuration.GetSection("Cors:Origins").Get<string[]>() ?? ["http://localhost:5173"];
         services.AddCors(o => o.AddPolicy(CorsPolicy, p => p

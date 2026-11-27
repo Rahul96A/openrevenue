@@ -58,6 +58,27 @@
         }
       }
     },
+    "/api/admin/jobs/contract-renewals/run": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Run the daily renewal job now for this workspace (90/60/30-day alerts, auto-renewals, expiries)",
+        "operationId": "RunContractRenewals",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RenewalRunSummary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/login": {
       "post": {
         "tags": [
@@ -2670,6 +2691,515 @@
           }
         }
       }
+    },
+    "/api/public/quotes/{token}": {
+      "get": {
+        "tags": [
+          "Public quote"
+        ],
+        "summary": "The quote as the customer sees it",
+        "operationId": "GetPublicQuote",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicQuoteDto"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Gone",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/quotes/{token}/pdf": {
+      "get": {
+        "tags": [
+          "Public quote"
+        ],
+        "summary": "Quote PDF (signed copy once accepted)",
+        "operationId": "GetPublicQuotePdf",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "410": {
+            "description": "Gone",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/quotes/{token}/accept": {
+      "post": {
+        "tags": [
+          "Public quote"
+        ],
+        "summary": "Accept and e-sign the quote (demo e-signature)",
+        "operationId": "AcceptPublicQuote",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SignQuoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicQuoteDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Gone",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/quotes/{token}/decline": {
+      "post": {
+        "tags": [
+          "Public quote"
+        ],
+        "operationId": "DeclinePublicQuote",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclineQuoteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicQuoteDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Gone",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/contracts": {
+      "get": {
+        "tags": [
+          "Contracts"
+        ],
+        "operationId": "ListContracts",
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ContractStatus"
+            }
+          },
+          {
+            "name": "companyId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "endingWithinDays",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedResultOfContractSummaryDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/contracts/renewals": {
+      "get": {
+        "tags": [
+          "Contracts"
+        ],
+        "summary": "Active contracts ending within the next N days (renewal calendar)",
+        "operationId": "ListRenewals",
+        "parameters": [
+          {
+            "name": "days",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContractSummaryDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/contracts/{id}": {
+      "get": {
+        "tags": [
+          "Contracts"
+        ],
+        "operationId": "GetContract",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDetailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Contracts"
+        ],
+        "summary": "Change renewal type, notice period or notes",
+        "operationId": "UpdateContract",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateContractRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/contracts/{id}/terminate": {
+      "post": {
+        "tags": [
+          "Contracts"
+        ],
+        "operationId": "TerminateContract",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TerminateContractRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContractDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/contracts/{id}/signed-pdf": {
+      "get": {
+        "tags": [
+          "Contracts"
+        ],
+        "summary": "Signed quote PDF with the signature certificate page",
+        "operationId": "GetContractSignedPdf",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3389,6 +3919,249 @@
           }
         }
       },
+      "ContractActionsDto": {
+        "required": [
+          "canEdit",
+          "canTerminate"
+        ],
+        "type": "object",
+        "properties": {
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canTerminate": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ContractDetailDto": {
+        "required": [
+          "summary",
+          "quoteId",
+          "quoteNumber",
+          "quoteVersion",
+          "contactName",
+          "contactEmail",
+          "termMonths",
+          "noticeDays",
+          "oneTimeValue",
+          "totalValue",
+          "signedAt",
+          "terms",
+          "notes",
+          "terminatedAt",
+          "terminationReason",
+          "previousContractId",
+          "signature",
+          "actions"
+        ],
+        "type": "object",
+        "properties": {
+          "summary": {
+            "$ref": "#/components/schemas/ContractSummaryDto"
+          },
+          "quoteId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "quoteNumber": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "quoteVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "contactName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contactEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "termMonths": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noticeDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "oneTimeValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "signedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "terms": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "terminatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "terminationReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "previousContractId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "signature": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SignatureAuditDto"
+              }
+            ]
+          },
+          "actions": {
+            "$ref": "#/components/schemas/ContractActionsDto"
+          }
+        }
+      },
+      "ContractStatus": {
+        "enum": [
+          "Active",
+          "Expired",
+          "Terminated",
+          "Renewed"
+        ]
+      },
+      "ContractSummaryDto": {
+        "required": [
+          "id",
+          "number",
+          "title",
+          "status",
+          "companyId",
+          "companyName",
+          "dealId",
+          "startDate",
+          "endDate",
+          "daysUntilEnd",
+          "noticeDeadline",
+          "renewalType",
+          "annualRecurringValue",
+          "currency",
+          "ownerId",
+          "ownerName",
+          "hasSignature"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ContractStatus"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyName": {
+            "type": "string"
+          },
+          "dealId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "startDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "endDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "daysUntilEnd": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "noticeDeadline": {
+            "type": "string",
+            "format": "date"
+          },
+          "renewalType": {
+            "$ref": "#/components/schemas/RenewalType"
+          },
+          "annualRecurringValue": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "ownerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "ownerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasSignature": {
+            "type": "boolean"
+          }
+        }
+      },
       "CreateQuoteRequest": {
         "required": [
           "dealId",
@@ -3751,6 +4524,17 @@
           }
         }
       },
+      "DeclineQuoteRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
       "DemoDataSummary": {
         "required": [
           "companies",
@@ -3782,6 +4566,11 @@
             "default": 0
           },
           "quotes": {
+            "type": "integer",
+            "format": "int32",
+            "default": 0
+          },
+          "contracts": {
             "type": "integer",
             "format": "int32",
             "default": 0
@@ -4150,6 +4939,39 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ContactSummaryDto"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalPages": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PagedResultOfContractSummaryDto": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContractSummaryDto"
             }
           },
           "page": {
@@ -4651,6 +5473,244 @@
           "OneTime"
         ]
       },
+      "PublicQuoteDto": {
+        "required": [
+          "tenantName",
+          "accentColor",
+          "quoteNumber",
+          "version",
+          "title",
+          "status",
+          "validUntil",
+          "currency",
+          "companyName",
+          "contactName",
+          "contactEmail",
+          "preparedBy",
+          "headerText",
+          "lines",
+          "totals",
+          "terms",
+          "notes",
+          "footerText",
+          "consentText",
+          "signature",
+          "declinedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "tenantName": {
+            "type": "string"
+          },
+          "accentColor": {
+            "type": "string"
+          },
+          "quoteNumber": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/QuoteStatus"
+          },
+          "validUntil": {
+            "type": "string",
+            "format": "date"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "companyName": {
+            "type": "string"
+          },
+          "contactName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "contactEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "preparedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "headerText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicQuoteLineDto"
+            }
+          },
+          "totals": {
+            "$ref": "#/components/schemas/QuoteTotalsDto"
+          },
+          "terms": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "footerText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "consentText": {
+            "type": "string"
+          },
+          "signature": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PublicSignatureDto"
+              }
+            ]
+          },
+          "declinedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "PublicQuoteLineDto": {
+        "required": [
+          "name",
+          "description",
+          "sku",
+          "quantity",
+          "unit",
+          "listUnitPrice",
+          "discountPercent",
+          "netAmount",
+          "cadence"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sku": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unit": {
+            "type": "string"
+          },
+          "listUnitPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "discountPercent": {
+            "type": "number",
+            "format": "double"
+          },
+          "netAmount": {
+            "type": "number",
+            "format": "double"
+          },
+          "cadence": {
+            "type": "string"
+          }
+        }
+      },
+      "PublicSignatureDto": {
+        "required": [
+          "signerName",
+          "signedAt",
+          "contractNumber",
+          "documentSha256"
+        ],
+        "type": "object",
+        "properties": {
+          "signerName": {
+            "type": "string"
+          },
+          "signedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "contractNumber": {
+            "type": "string"
+          },
+          "documentSha256": {
+            "type": "string"
+          }
+        }
+      },
+      "QuoteAcceptanceDto": {
+        "required": [
+          "signerName",
+          "signerEmail",
+          "signedAt",
+          "contractId",
+          "contractNumber"
+        ],
+        "type": "object",
+        "properties": {
+          "signerName": {
+            "type": "string"
+          },
+          "signerEmail": {
+            "type": "string"
+          },
+          "signedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "contractId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "contractNumber": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "QuoteActionsDto": {
         "required": [
           "canEdit",
@@ -4762,7 +5822,10 @@
           "submittedAt",
           "approvedAt",
           "acceptedAt",
-          "updatedAt"
+          "updatedAt",
+          "acceptance",
+          "declineReason",
+          "viewedAt"
         ],
         "type": "object",
         "properties": {
@@ -4876,6 +5939,29 @@
             "format": "date-time"
           },
           "updatedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "acceptance": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/QuoteAcceptanceDto"
+              }
+            ]
+          },
+          "declineReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "viewedAt": {
             "type": [
               "null",
               "string"
@@ -5366,6 +6452,40 @@
           }
         }
       },
+      "RenewalRunSummary": {
+        "required": [
+          "contractsChecked",
+          "alertsCreated",
+          "autoRenewed",
+          "expired"
+        ],
+        "type": "object",
+        "properties": {
+          "contractsChecked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "alertsCreated": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "autoRenewed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "expired": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RenewalType": {
+        "enum": [
+          "AutoRenew",
+          "Manual",
+          "None"
+        ]
+      },
       "RequiredApprovalDto": {
         "required": [
           "step",
@@ -5449,6 +6569,113 @@
           }
         }
       },
+      "SignatureAuditDto": {
+        "required": [
+          "signerName",
+          "signerEmail",
+          "method",
+          "typedName",
+          "drawnImageDataUrl",
+          "signedAt",
+          "ipAddress",
+          "userAgent",
+          "consentText",
+          "acceptedPdfSha256",
+          "signedPdfSha256"
+        ],
+        "type": "object",
+        "properties": {
+          "signerName": {
+            "type": "string"
+          },
+          "signerEmail": {
+            "type": "string"
+          },
+          "method": {
+            "$ref": "#/components/schemas/SignatureMethod"
+          },
+          "typedName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "drawnImageDataUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "signedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "ipAddress": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "userAgent": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "consentText": {
+            "type": "string"
+          },
+          "acceptedPdfSha256": {
+            "type": "string"
+          },
+          "signedPdfSha256": {
+            "type": "string"
+          }
+        }
+      },
+      "SignatureMethod": {
+        "enum": [
+          "Typed",
+          "Drawn"
+        ]
+      },
+      "SignQuoteRequest": {
+        "required": [
+          "signerName",
+          "signerEmail",
+          "method",
+          "typedName",
+          "drawnImageDataUrl",
+          "acceptTerms"
+        ],
+        "type": "object",
+        "properties": {
+          "signerName": {
+            "type": "string"
+          },
+          "signerEmail": {
+            "type": "string"
+          },
+          "method": {
+            "$ref": "#/components/schemas/SignatureMethod"
+          },
+          "typedName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "drawnImageDataUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "acceptTerms": {
+            "type": "boolean"
+          }
+        }
+      },
       "SystemInfo": {
         "required": [
           "name",
@@ -5504,6 +6731,40 @@
             "type": "string"
           },
           "logoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "TerminateContractRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          }
+        }
+      },
+      "UpdateContractRequest": {
+        "required": [
+          "renewalType",
+          "noticeDays",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "renewalType": {
+            "$ref": "#/components/schemas/RenewalType"
+          },
+          "noticeDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "notes": {
             "type": [
               "null",
               "string"
@@ -5686,6 +6947,12 @@
     },
     {
       "name": "Quotes"
+    },
+    {
+      "name": "Public quote"
+    },
+    {
+      "name": "Contracts"
     }
   ]
 }

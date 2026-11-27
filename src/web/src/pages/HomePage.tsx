@@ -9,6 +9,7 @@ import { useGetCrmSummary } from '@/api/generated/endpoints/dashboard/dashboard'
 import { useGetSystemInfo } from '@/api/generated/endpoints/system/system'
 import { useGetCurrentTenant } from '@/api/generated/endpoints/tenant/tenant'
 import { TaskCheckbox } from '@/components/crm/ActivityTimeline'
+import { UpcomingRenewalsCard } from '@/components/cpq/ContractCards'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/dialog'
 import { Badge, Card, CardContent, CardDescription, CardHeader, CardTitle, EmptyState, ErrorState, Skeleton } from '@/components/ui/primitives'
@@ -43,6 +44,7 @@ export function HomePage() {
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <MyTasks />
             <div className="space-y-5">
+              <UpcomingRenewalsCard />
               <WorkspaceCard />
               <PlatformCard />
             </div>

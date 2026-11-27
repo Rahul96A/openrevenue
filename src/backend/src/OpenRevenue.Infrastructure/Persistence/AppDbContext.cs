@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using OpenRevenue.Application.Abstractions;
 using OpenRevenue.Domain.Common;
 using OpenRevenue.Domain.Catalog;
+using OpenRevenue.Domain.Contracts;
 using OpenRevenue.Domain.Cpq;
 using OpenRevenue.Domain.Crm;
 using OpenRevenue.Domain.Tenants;
@@ -43,6 +44,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
     public DbSet<Quote> Quotes => Set<Quote>();
     public DbSet<QuoteLineItem> QuoteLineItems => Set<QuoteLineItem>();
     public DbSet<QuoteApproval> QuoteApprovals => Set<QuoteApproval>();
+    public DbSet<Signature> Signatures => Set<Signature>();
+    public DbSet<Contract> Contracts => Set<Contract>();
     public DbSet<Configurations.NumberSequence> NumberSequences => Set<Configurations.NumberSequence>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

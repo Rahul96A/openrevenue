@@ -2,6 +2,7 @@ using OpenRevenue.Api.Endpoints;
 using OpenRevenue.Api.Hosting;
 using OpenRevenue.Application;
 using OpenRevenue.Infrastructure;
+using OpenRevenue.Infrastructure.Jobs;
 using OpenRevenue.Infrastructure.Persistence;
 using Scalar.AspNetCore;
 using Serilog;
@@ -24,6 +25,11 @@ try
         .AddApiServices(builder.Configuration);
 
     var app = builder.Build();
+
+    if (app.Configuration.GetValue("Api:TrustForwardedHeaders", false))
+    {
+        app.UseForwardedHeaders();
+    }
 
     // Request logging wraps the exception handler so it records the final (mapped) status code.
     app.UseSerilogRequestLogging();
@@ -48,11 +54,15 @@ try
     app.MapTenantEndpoints();
     app.MapCrmEndpoints();
     app.MapCpqEndpoints();
+    app.MapPublicQuoteEndpoints();
+    app.MapContractEndpoints();
+    app.MapJobsDashboard();
 
     // Build-time OpenAPI generation boots the app without a database.
     if (!BuildTimeTooling.IsActive && app.Configuration.GetValue("Database:MigrateOnStartup", true))
     {
         await app.Services.InitializeDatabaseAsync(app.Lifetime.ApplicationStopping);
+        app.Services.ScheduleRecurringJobs();
     }
 
     await app.RunAsync();

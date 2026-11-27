@@ -10,6 +10,7 @@ using Microsoft.Extensions.Options;
 using OpenRevenue.Application.Abstractions;
 using OpenRevenue.Infrastructure.Auth;
 using OpenRevenue.Infrastructure.Identity;
+using OpenRevenue.Infrastructure.Jobs;
 using OpenRevenue.Infrastructure.Outbound;
 using OpenRevenue.Infrastructure.Persistence;
 using OpenRevenue.Infrastructure.Persistence.Interceptors;
@@ -83,6 +84,8 @@ public static class DependencyInjection
         services.AddScoped<DemoSeeder>();
         services.AddScoped<DemoCrmSeeder>();
         services.AddScoped<DemoCpqSeeder>();
+        services.AddScoped<DemoContractSeeder>();
+        services.AddBackgroundJobs(configuration);
 
         // Outbound: email, numbering, links, documents
         services.AddOptions<SmtpOptions>().Bind(configuration.GetSection(SmtpOptions.SectionName));

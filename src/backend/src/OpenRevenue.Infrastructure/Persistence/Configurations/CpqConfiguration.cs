@@ -85,6 +85,7 @@ internal sealed class QuoteConfiguration : IEntityTypeConfiguration<Quote>
         builder.Property(q => q.Notes).HasMaxLength(4000);
         builder.Property(q => q.MaxDiscountPercent).HasPrecision(5, 2);
         builder.Property(q => q.PublicToken).HasMaxLength(64);
+        builder.Property(q => q.DeclineReason).HasMaxLength(1000);
 
         builder.HasIndex(q => new { q.TenantId, q.Number, q.Version }).IsUnique();
         builder.HasIndex(q => new { q.TenantId, q.Status });

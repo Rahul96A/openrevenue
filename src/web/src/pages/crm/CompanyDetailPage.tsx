@@ -9,6 +9,7 @@ import { ActivityTimeline } from '@/components/crm/ActivityTimeline'
 import { CompanyFormDialog } from '@/components/crm/CompanyFormDialog'
 import { ContactFormDialog } from '@/components/crm/ContactFormDialog'
 import { DealFormDialog } from '@/components/crm/DealFormDialog'
+import { CompanyContractsCard } from '@/components/cpq/ContractCards'
 import { StageBadge } from '@/components/crm/pickers'
 import { Button } from '@/components/ui/button'
 import { ConfirmDialog } from '@/components/ui/dialog'
@@ -134,6 +135,8 @@ export function CompanyDetailPage({ companyId }: { companyId: string }) {
               )}
             </CardContent>
           </Card>
+
+          <CompanyContractsCard companyId={c.id} />
 
           <Card>
             <CardHeader className="flex-row items-center justify-between">

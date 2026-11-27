@@ -39,3 +39,23 @@ export const quoteNumber = (number: number) => `Q-${number}`
 
 /** Display a quote number + version, e.g. "Q-1007 · v2". */
 export const quoteLabel = (number: number, version: number) => (version > 1 ? `${quoteNumber(number)} · v${version}` : quoteNumber(number))
+
+export const contractNumber = (number: number) => `C-${number}`
+
+export const CONTRACT_STATUS_META: Record<'Active' | 'Expired' | 'Terminated' | 'Renewed', { label: string; tone: 'success' | 'neutral' | 'danger' | 'primary' }> = {
+  Active: { label: 'Active', tone: 'success' },
+  Expired: { label: 'Expired', tone: 'neutral' },
+  Terminated: { label: 'Terminated', tone: 'danger' },
+  Renewed: { label: 'Renewed', tone: 'primary' },
+}
+
+export const RENEWAL_LABEL: Record<'AutoRenew' | 'Manual' | 'None', string> = {
+  AutoRenew: 'Auto-renews',
+  Manual: 'Manual renewal',
+  None: 'Ends at term',
+}
+
+/** Urgency of an upcoming renewal: the 30/60/90-day alert windows. */
+export function renewalTone(daysUntilEnd: number): 'danger' | 'warning' | 'accent' | 'neutral' {
+  return daysUntilEnd <= 30 ? 'danger' : daysUntilEnd <= 60 ? 'warning' : daysUntilEnd <= 90 ? 'accent' : 'neutral'
+}

@@ -66,6 +66,16 @@ public sealed class QuoteReader(IAppDbContext db, ICurrentUser user, IUserDirect
             CanDelete: isSales && quote.Status == QuoteStatus.Draft && quote.Version == 1,
             SendBlockedReason: sendBlocked);
 
+        var acceptance = quote.Status == QuoteStatus.Accepted
+            ? await (
+                    from s in db.Signatures.AsNoTracking()
+                    where s.QuoteId == quote.Id
+                    join c in db.Contracts on s.Id equals c.SignatureId into contracts
+                    from c in contracts.DefaultIfEmpty()
+                    select new QuoteAcceptanceDto(s.SignerName, s.SignerEmail, s.SignedAt, c == null ? null : c.Id, c == null ? null : c.Number))
+                .FirstOrDefaultAsync(ct)
+            : null;
+
         var summary = new QuoteSummaryDto(
             quote.Id, quote.Number, quote.Version, quote.Title, quote.Status, quote.DealId, quote.Deal!.Name,
             quote.CompanyId, quote.Company!.Name, quote.OwnerId,
@@ -94,6 +104,9 @@ public sealed class QuoteReader(IAppDbContext db, ICurrentUser user, IUserDirect
             quote.SubmittedAt,
             quote.ApprovedAt,
             quote.AcceptedAt,
-            quote.UpdatedAt);
+            quote.UpdatedAt,
+            acceptance,
+            quote.DeclineReason,
+            quote.ViewedAt);
     }
 }

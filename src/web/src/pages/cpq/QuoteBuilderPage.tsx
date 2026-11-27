@@ -26,8 +26,8 @@ import { ConfirmDialog, Dialog, DialogContent, DialogFooter } from '@/components
 import { Field, Select, Textarea } from '@/components/ui/form'
 import { Card, CardContent, CardHeader, CardTitle, EmptyState, ErrorState, Input, Skeleton } from '@/components/ui/primitives'
 import { invalidateApi, problemMessage } from '@/lib/api-helpers'
-import { cadence, quoteLabel, quoteNumber } from '@/lib/cpq'
-import { formatDate, formatMoney } from '@/lib/format'
+import { cadence, contractNumber, quoteLabel, quoteNumber } from '@/lib/cpq'
+import { formatDate, formatDateTime, formatMoney } from '@/lib/format'
 import { useDebounced } from '@/lib/hooks'
 import { cn } from '@/lib/utils'
 import { NotFoundPage } from '@/pages/NotFoundPage'
@@ -306,6 +306,26 @@ function QuoteWorkspace({ quote }: { quote: QuoteDetailDto }) {
           <span className="font-medium text-foreground">Before sending:</span> {quote.actions.sendBlockedReason}
         </p>
       )}
+
+      {quote.acceptance && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border border-success/30 bg-success/10 px-3 py-2 text-sm">
+          <span className="font-medium">Signed by {quote.acceptance.signerName}</span>
+          <span className="text-muted-foreground">
+            {quote.acceptance.signerEmail} · {formatDateTime(quote.acceptance.signedAt)}
+          </span>
+          {quote.acceptance.contractId && quote.acceptance.contractNumber && (
+            <Link to="/contracts/$contractId" params={{ contractId: quote.acceptance.contractId }} className="ml-auto font-medium text-primary hover:underline">
+              Contract {contractNumber(quote.acceptance.contractNumber)} →
+            </Link>
+          )}
+        </div>
+      )}
+      {quote.declineReason && s.status === 'Declined' && (
+        <div className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm">
+          <span className="font-medium">Declined by the customer:</span> {quote.declineReason}
+        </div>
+      )}
+      {quote.viewedAt && s.status === 'Sent' && <p className="text-sm text-muted-foreground">The customer opened this quote {formatDateTime(quote.viewedAt)}.</p>}
 
       {quote.publicUrl && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-card px-3 py-2 text-sm">

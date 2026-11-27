@@ -56,6 +56,7 @@ public sealed class DemoSeeder(
     IOptions<SeedOptions> options,
     DemoCrmSeeder crmSeeder,
     DemoCpqSeeder cpqSeeder,
+    DemoContractSeeder contractSeeder,
     TimeProvider clock,
     ILogger<DemoSeeder> logger)
 {
@@ -80,6 +81,12 @@ public sealed class DemoSeeder(
         {
             var (products, quotes) = await cpqSeeder.SeedAsync(await GetStaffIdsAsync(cancellationToken), cancellationToken);
             logger.LogInformation("Seeded demo catalog and CPQ data: {Products} products, {Quotes} quotes", products, quotes);
+        }
+
+        if (!await db.Contracts.AnyAsync(cancellationToken))
+        {
+            var contracts = await contractSeeder.SeedAsync(cancellationToken);
+            logger.LogInformation("Seeded demo contracts and signatures: {Contracts} contracts", contracts);
         }
     }
 

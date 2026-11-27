@@ -19,6 +19,8 @@ public static class Sequences
 {
     public const string Quote = "quote";
     public const long QuoteStart = 1001;
+    public const string Contract = "contract";
+    public const long ContractStart = 1001;
 }
 
 /// <summary>Absolute URLs for links that leave the app (emails, public pages).</summary>
@@ -66,7 +68,24 @@ public sealed record QuotePdfModel(
     string? Notes,
     string? FooterText);
 
+/// <summary>Evidence printed on the signature certificate page appended to a signed quote.</summary>
+public sealed record SignatureCertificate(
+    string QuoteNumber,
+    int Version,
+    string ContractNumber,
+    string DocumentSha256,
+    string SignerName,
+    string SignerEmail,
+    string Method,
+    string? TypedName,
+    byte[]? DrawnImagePng,
+    DateTimeOffset SignedAt,
+    string? IpAddress,
+    string? UserAgent,
+    string ConsentText);
+
 public interface IQuotePdfRenderer
 {
-    byte[] Render(QuotePdfModel model);
+    /// <summary>Renders the quote; with a certificate, appends the signature certificate page.</summary>
+    byte[] Render(QuotePdfModel model, SignatureCertificate? certificate = null);
 }
