@@ -31,6 +31,7 @@ import { PortalSignInPage, type PortalSignInSearch } from '@/pages/portal/Portal
 import { INVOICE_STATUSES, SUBSCRIPTION_STATUSES } from '@/lib/billing'
 import { ReportsPage } from '@/pages/reports/ReportsPage'
 import { CollectionsPage } from '@/pages/ai/CollectionsPage'
+import { IntegrationsPage } from '@/pages/IntegrationsPage'
 import { RANGE_PRESETS, type RangePreset, type ReportsSearch } from '@/lib/reports'
 
 export interface RouterContext {
@@ -316,6 +317,12 @@ const collectionsRoute = createRoute({
   component: CollectionsPage,
 })
 
+const integrationsRoute = createRoute({
+  getParentRoute: () => staffRoute,
+  path: '/integrations',
+  component: IntegrationsPage,
+})
+
 /** Hosted payment page behind a payment link (no login). */
 const payRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -387,6 +394,7 @@ const routeTree = rootRoute.addChildren([
       subscriptionRoute,
       reportsRoute,
       collectionsRoute,
+      integrationsRoute,
     ]),
   ]),
 ])

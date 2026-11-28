@@ -55,10 +55,37 @@ jobs:
       - run: npm run lint
       - run: npm run build
 
-  docker:
-    name: Docker images build
+  e2e:
+    name: End-to-end (docker compose + Playwright golden paths)
     runs-on: ubuntu-latest
+    needs: [backend, web]
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Build compose images
-        run: docker compose build
+      - name: Start the stack (AI Mock mode, no secrets needed)
+        run: |
+          cp .env.example .env
+          docker compose up -d --build --wait --wait-timeout 300
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - name: Install Playwright
+        working-directory: e2e
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Run golden paths
+        working-directory: e2e
+        run: npx playwright test
+      - name: API logs on failure
+        if: failure()
+        run: docker compose logs api --tail 300
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: e2e/playwright-report
+          retention-days: 7

@@ -1,20 +1,28 @@
 # OpenRevenue
 
 **Open-source quote-to-cash platform with a lightweight CRM and AI agents** — configure-price-quote, approvals,
-e-signature, contracts, subscription billing, invoices, online payments, revenue reporting and an AI collections
-agent. Self-hosted with `docker compose`; the only paid dependency is an optional Azure OpenAI deployment, capped by a
-built-in cost guard.
+e-signature, contracts, subscription billing, invoices, online payments, revenue reporting and six AI agents
+(Quote Copilot, Closing Agent, Billing Agent, Collections, Renewal signals, Data Q&A). Self-hosted with
+`docker compose`; the only paid dependency is an optional Azure OpenAI deployment, capped by a built-in cost guard.
+
+- **Run it:** the quick start below (about 5 minutes, no Azure account needed in Mock mode).
+- **Demo it:** [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) — the whole quote-to-cash story in under 10 minutes.
+- **Connect Azure OpenAI:** [`docs/AZURE_OPENAI.md`](docs/AZURE_OPENAI.md) · **What it costs:** [`docs/COSTS.md`](docs/COSTS.md)
 
 > MIT licensed. OpenRevenue is an independent project. Its name, branding, UI and copy are its own.
 
 ## Quick start (under 5 minutes)
 
-Prerequisites: Docker Desktop (or Docker Engine with Compose v2).
+Prerequisites: Docker Desktop (or Docker Engine with Compose v2). Nothing else — no .NET, Node or Azure needed.
 
 ```bash
-cp .env.example .env          # optional: defaults run everything in AI Mock mode ($0)
+cp .env.example .env    # defaults run everything in AI Mock mode ($0)
+# optional: set AI_MODE=Azure plus your endpoint, key and deployment names (see docs/AZURE_OPENAI.md)
 docker compose up --build
 ```
+
+Then open **http://localhost:5173** and sign in with one of the demo accounts below (the sign-in page lists them).
+The first build takes a few minutes; later starts take seconds.
 
 | What | URL |
 | --- | --- |
@@ -24,7 +32,9 @@ docker compose up --build
 | Mailpit (all outgoing email) | http://localhost:8125 |
 | Health | http://localhost:5180/health |
 
-On first start the API applies migrations and seeds the **Northwind Demo** tenant.
+On first start the API applies migrations and seeds the **Northwind Demo** tenant. Sessions survive restarts: without
+`JWT_SIGNING_KEY`, compose generates a signing key once and keeps it on the `apikeys` volume. Set your own key for any
+shared deployment. `docker compose down -v` deletes the database and that key.
 
 Host ports are bound to `127.0.0.1`, and their defaults avoid the usual 5432/5080/8025 so the stack can run beside
 other local projects. If one still clashes, change `WEB_PORT`, `API_PORT`, `MAILPIT_PORT` or `POSTGRES_PORT` in `.env`.
@@ -47,20 +57,39 @@ All demo accounts use the password **`Demo123!`**. These are demo data only.
 
 ```mermaid
 flowchart LR
-    subgraph Browser
-      W[React 19 SPA<br/>TanStack Router + Query<br/>Tailwind / shadcn-style UI]
+    subgraph Clients
+      W[React 19 SPA<br/>staff app · customer portal<br/>public quote & pay pages]
+      X[External AI client<br/>MCP, read-only]
     end
     subgraph Docker["docker compose (local)"]
       N[nginx :5173<br/>static SPA + reverse proxy]
-      A[ASP.NET Core 10 API :8080<br/>Minimal APIs · JWT · Scalar]
-      P[(PostgreSQL 16<br/>+ pgvector)]
+      subgraph API["ASP.NET Core 10 API"]
+        E[Minimal API endpoints<br/>JWT · role policies · rate limits]
+        H[Application handlers<br/>validators · domain rules]
+        AG[Agent runtime<br/>typed tools · SSE streaming<br/>tool calls → activity log]
+        G[AiCostGuard<br/>caps · pricing · 24h cache]
+        J[Hangfire jobs<br/>billing · renewals · collections<br/>signals · indexing · webhooks]
+        R[SignalR hub<br/>live updates]
+      end
+      P[(PostgreSQL 16 + pgvector<br/>data · ai_usage · ai_cache<br/>embeddings · Hangfire)]
       M[Mailpit<br/>SMTP sink]
     end
     AOAI[(Azure OpenAI<br/>mini chat + embeddings<br/>only when AI_MODE=Azure)]
-    W --> N --> A
-    A --> P
-    A --> M
-    A -. AiCostGuard .-> AOAI
+    MOCK[Mock models<br/>deterministic, $0]
+    ST[(Stripe<br/>test mode, optional)]
+    WH[Your webhook endpoints<br/>HMAC-signed]
+    W --> N --> E
+    X --> E
+    E --> H --> P
+    E --> AG --> H
+    AG --> G
+    G -->|AI_MODE=Azure| AOAI
+    G -->|AI_MODE=Mock| MOCK
+    J --> H
+    H --> M
+    H --> R --> W
+    H -. checkout + webhook .-> ST
+    J -. events .-> WH
 ```
 
 Backend layout (Clean Architecture):
@@ -70,8 +99,12 @@ src/backend
 ├─ src/OpenRevenue.Domain          entities, value objects (Money), roles — no dependencies
 ├─ src/OpenRevenue.Application     use-case handlers (commands/queries), DTO records, validators, ports
 ├─ src/OpenRevenue.Infrastructure  EF Core + Npgsql, Identity, JWT, tenancy, seeding, integrations
-├─ src/OpenRevenue.Api             Minimal API endpoints, auth policies, OpenAPI/Scalar, problem details
-└─ tests/OpenRevenue.Api.Tests     xUnit + Testcontainers (real Postgres)
+├─ src/OpenRevenue.Api             Minimal API endpoints, auth policies, OpenAPI/Scalar, SSE, SignalR, MCP
+├─ tests/OpenRevenue.UnitTests     pure domain/application rules (pricing, billing, reports, AI guard, webhooks)
+└─ tests/OpenRevenue.Api.Tests     xUnit + Testcontainers: the real API against a real Postgres (pgvector)
+src/web                            React 19 + Vite SPA, typed client generated from OpenAPI (orval)
+e2e/                               Playwright golden paths against the compose stack
+infra/main.bicep                   optional: the one paid Azure resource (Azure OpenAI) + a budget alert
 ```
 
 Key cross-cutting rules:
@@ -87,8 +120,8 @@ Key cross-cutting rules:
 - **Search**: companies, contacts, deals and timeline entries each have a stored, generated `tsvector` column
   (GIN-indexed, `simple` config). Global search runs prefix queries against them (`acm cor` → `acm:* & cor:*`).
   Queries of three or more words also show **Similar notes · AI**: timeline notes found by meaning (pgvector embeddings).
-- **Timeline**: `ActivityLog` holds notes, logged calls/emails/meetings, tasks, stage changes and (later) AI tool
-  calls. Entries on a deal or contact also carry the company id, so a company's timeline rolls everything up.
+- **Timeline**: `ActivityLog` holds notes, logged calls/emails/meetings, tasks, stage changes and AI tool calls
+  (agents and MCP). Entries on a deal or contact also carry the company id, so a company's timeline rolls everything up.
   System and AI entries can't be deleted because they are the audit trail.
 
 ## Demo data
@@ -265,8 +298,43 @@ person clicks to confirm it. Chats stream over server-sent events and show which
 **Mock mode** is deterministic C#: it reads the request with simple rules, makes the same tool calls a model would
 (so authorisation, logging, proposals and charts run for real) and writes the reply from the tool results. Replies
 start with "(mock)". Mock embeddings are hashed word features, so retrieval works offline too. To use Azure OpenAI,
-set `AI_MODE=Azure`, the endpoint, key, both deployment names and their model names in `.env` (see `.env.example`).
-The full Azure setup guide and cost notes come in Phase 8.
+set `AI_MODE=Azure`, the endpoint, key, both deployment names and their model names in `.env` — step by step in
+[`docs/AZURE_OPENAI.md`](docs/AZURE_OPENAI.md). What a demo costs (cents) is in [`docs/COSTS.md`](docs/COSTS.md).
+
+## Integrations
+
+**Integrations** in the staff app (Admin; Finance can export):
+
+- **Accounting** — `IAccountingSync` has a CSV implementation that exports a double-entry journal (invoices with
+  revenue and tax lines, payments, credit notes; each document balances to zero) that QuickBooks, Xero and most
+  ledgers can import. QuickBooks Online and Xero are stubs behind the same interface, ready for an OAuth connector.
+  `GET /api/integrations/accounting/csv/export?from=…&to=…`.
+- **Outbound webhooks** — `quote.sent`, `quote.accepted`, `invoice.issued`, `payment.received`, `invoice.paid`.
+  Each endpoint gets its own secret (shown once, stored encrypted with Data Protection). Requests carry
+  `OpenRevenue-Event`, `OpenRevenue-Delivery` and `OpenRevenue-Signature: t=<unix>,v1=<hex>` where `v1` is
+  HMAC-SHA256 of `"<t>.<raw body>"`. Deliveries retry after 1 min, 5 min, 30 min and 2 h (5 attempts). Targets must
+  use https and resolve to public addresses (no loopback, private, link-local or metadata IPs; redirects aren't
+  followed). For local testing only, `Integrations__WebhooksAllowHttp` / `Integrations__WebhooksAllowPrivateNetworks`
+  relax this.
+- **MCP server** — `POST /mcp` (Streamable HTTP, stateless) exposes read-only tools `search_deals`,
+  `get_invoice_status` and `ar_summary` to external AI clients. It requires a staff bearer token, goes through the
+  same handlers (tenant and role rules apply) and logs every call. Disable with `Integrations__McpEnabled=false`.
+  Example client configuration:
+
+  ```json
+  { "servers": { "openrevenue": { "type": "http", "url": "http://localhost:5173/mcp",
+      "headers": { "Authorization": "Bearer <token from POST /api/auth/login>" } } } }
+  ```
+
+## Testing
+
+| Suite | What it covers | Run |
+| --- | --- | --- |
+| Unit (`tests/OpenRevenue.UnitTests`) | pricing tiers, guardrails, signatures, proration, tax, billing periods, report maths, CSV safety, AI cost math, collections ranking, mock agents, SSRF guard, webhook signing | `dotnet test src/backend/tests/OpenRevenue.UnitTests` |
+| Integration (`tests/OpenRevenue.Api.Tests`) | every API area end to end against Postgres in Testcontainers: tenancy isolation, CRM, CPQ workflow, e-signature, billing runs, payments and Stripe webhook verification, portal isolation, reports, all six agents, the cost guard (caps, cache, output limit), RAG, collections, webhooks, accounting export, MCP | `dotnet test src/backend` (needs Docker) |
+| End to end (`e2e/`) | three golden paths in a real browser against the compose stack: Copilot quote → approval → send → Closing Agent → sign; billing run → Billing Agent → test-card payment; collections approval → Mailpit, Data Q&A chart, spend badge | `cd e2e && npm ci && npx playwright install chromium && npx playwright test` (stack running) |
+
+CI runs all three on every push (GitHub Actions; the E2E job starts the stack in Mock mode, so it needs no secrets).
 
 ## Local development without Docker for the apps
 
@@ -306,7 +374,7 @@ Useful commands:
 | 5 | Subscriptions + proration, daily billing run, invoices + tax, Stripe test payments, customer portal, live updates | ✅ |
 | 6 | Revenue reporting dashboard: quoted/billed/collected, MRR/ARR, churn, AR aging, DSO, pipeline, win rate, top customers, CSV | ✅ |
 | 7 | AI layer: `AiCostGuard` spend caps + cache, Mock mode, six agents, RAG knowledge base, semantic note search, spend badge | ✅ |
-| 8 | Playwright golden paths, full docs, demo script | ⏳ |
+| 8 | Integrations (accounting CSV, signed webhooks, MCP), Playwright golden paths, docs, demo script, Bicep | ✅ |
 
 ## License
 

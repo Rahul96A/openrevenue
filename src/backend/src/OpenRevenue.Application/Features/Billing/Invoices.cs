@@ -240,7 +240,7 @@ internal sealed class InvoiceHandlers(
             throw new BusinessRuleException("no_billing_contact", "This invoice has no billing contact with an email address.");
         }
 
-        await notifier.InvoiceIssuedAsync(invoice, cancellationToken);
+        await notifier.InvoiceIssuedAsync(invoice, cancellationToken, announce: false);
         Log(invoice, $"{invoice.DisplayNumber} emailed to {invoice.Contact.Email}", null);
         await db.SaveChangesAsync(cancellationToken);
         return await reader.GetAsync(invoice.Id, null, cancellationToken);

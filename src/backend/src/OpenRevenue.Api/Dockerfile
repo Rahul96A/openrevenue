@@ -20,6 +20,8 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends wget libicu-dev libgssapi-krb5-2 fontconfig fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/publish .
+# Generated JWT key lives here (named volume in docker compose) when JWT__SigningKey isn't set.
+RUN mkdir -p /app/keys && chown $APP_UID /app/keys
 USER $APP_UID
 EXPOSE 8080
 ENTRYPOINT ["dotnet", "OpenRevenue.Api.dll"]

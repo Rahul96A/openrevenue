@@ -29,6 +29,10 @@ public static class DependencyInjection
         services.AddScoped<Features.Ai.IAgent, Features.Ai.BillingAgent>();
         services.AddScoped<Features.Ai.CollectionsAgent>();
         services.AddScoped<Features.Ai.RenewalSignalsAgent>();
+
+        // Integrations (accounting export, outbound webhooks)
+        services.AddScoped<Features.Integrations.AccountingJournal>();
+        services.AddScoped<Features.Integrations.IWebhookPublisher, Features.Integrations.WebhookPublisher>();
         services.AddScoped<Features.Billing.BillingNotifier>();
         services.AddScoped<Features.Billing.InvoiceReader>();
         services.AddScoped<Features.Billing.PaymentLinkService>();

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Outlet } from '@tanstack/react-router'
-import { BadgeCheck, BarChart3, Building2, Inbox, FileText, ScrollText, Handshake, Home, LogOut, Menu, Monitor, Moon, Package, Receipt, Repeat, Sparkles, Sun, Users, X, type LucideIcon } from 'lucide-react'
+import { BadgeCheck, BarChart3, Building2, Inbox, Plug, FileText, ScrollText, Handshake, Home, LogOut, Menu, Monitor, Moon, Package, Receipt, Repeat, Sparkles, Sun, Users, X, type LucideIcon } from 'lucide-react'
 import { useListPendingApprovals } from '@/api/generated/endpoints/quotes/quotes'
 import { useGetSystemInfo } from '@/api/generated/endpoints/system/system'
 import { useGetAiBudget } from '@/api/generated/endpoints/ai/ai'
@@ -41,6 +41,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/collections', label: 'Collections', icon: Inbox, roles: [ROLES.Admin, ROLES.Finance] },
   { to: '/approvals', label: 'Approvals', icon: BadgeCheck, roles: [ROLES.Admin, ROLES.Finance], badge: 'approvals' },
   { to: '/catalog', label: 'Catalog', icon: Package, roles: STAFF },
+  { to: '/integrations', label: 'Integrations', icon: Plug, roles: STAFF },
 ]
 
 export function AppShell() {

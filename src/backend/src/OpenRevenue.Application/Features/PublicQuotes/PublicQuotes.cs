@@ -195,6 +195,7 @@ internal sealed class PublicQuoteHandlers(
     IEmailSender email,
     IAppUrls urls,
     ICurrentUser currentUser,
+    Integrations.IWebhookPublisher webhooks,
     TimeProvider clock) :
     IRequestHandler<GetPublicQuoteQuery, PublicQuoteDto>,
     IRequestHandler<GetPublicQuotePdfQuery, PublicPdfFile>,
@@ -352,6 +353,11 @@ internal sealed class PublicQuoteHandlers(
             await db.SaveChangesAsync(cancellationToken);
 
             await NotifyAcceptedAsync(quote, contract, signerName, signerEmail, cancellationToken);
+            await webhooks.PublishAsync(Domain.Integrations.WebhookEvents.QuoteAccepted, new
+            {
+                quoteId = quote.Id, number = quote.DisplayNumber, quote.Version, quote.DealId, quote.CompanyId, quote.Total, quote.Currency,
+                acceptedAt = quote.AcceptedAt, contractId = contract.Id, contractNumber = contract.DisplayNumber, subscriptionId = subscription.Id,
+            }, cancellationToken);
             return await ToDtoAsync(quote, cancellationToken);
         }
     }

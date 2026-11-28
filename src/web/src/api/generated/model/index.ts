@@ -6,6 +6,7 @@
  * OpenAPI spec version: 1.0.0
  */
 
+export * from './accountingProviderDto';
 export * from './accountSignalDto';
 export * from './activityDto';
 export * from './activityInput';
@@ -60,6 +61,7 @@ export * from './demoDataSummary';
 export * from './discountRuleDto';
 export * from './discountRuleInput';
 export * from './dunningTone';
+export * from './exportAccountingParams';
 export * from './exportReportCsvParams';
 export * from './fieldChangeDto';
 export * from './getDealBoardParams';
@@ -75,6 +77,7 @@ export * from './guardrailMetric';
 export * from './guardrailViolationDto';
 export * from './httpValidationProblemDetails';
 export * from './httpValidationProblemDetailsErrors';
+export * from './integrationsStatusDto';
 export * from './invoiceActionsDto';
 export * from './invoiceDetailDto';
 export * from './invoiceLineDto';
@@ -96,6 +99,7 @@ export * from './listProductsParams';
 export * from './listQuotesParams';
 export * from './listRenewalsParams';
 export * from './listSubscriptionsParams';
+export * from './listWebhookDeliveriesParams';
 export * from './loginCommand';
 export * from './moveDealRequest';
 export * from './pagedResultOfCompanySummaryDto';
@@ -192,3 +196,9 @@ export * from './updateQuoteRequest';
 export * from './userDto';
 export * from './userSummary';
 export * from './voidInvoiceRequest';
+export * from './webhookDeliveryDto';
+export * from './webhookDeliveryStatus';
+export * from './webhookEndpointCreated';
+export * from './webhookEndpointDto';
+export * from './webhookEndpointInput';
+export * from './webhookRunSummary';

@@ -38,11 +38,16 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             services.RemoveAll<IEmailSender>();
             services.AddSingleton<IEmailSender>(Emails);
+            // Webhook receivers are simulated; nothing leaves the test process.
+            services.AddHttpClient("webhooks").ConfigurePrimaryHttpMessageHandler(() => Webhooks).SetHandlerLifetime(Timeout.InfiniteTimeSpan);
         });
     }
 
     /// <summary>Every email the app tried to send during the test run.</summary>
     public CapturingEmailSender Emails { get; } = new();
+
+    /// <summary>Every webhook request the app sent during the test run.</summary>
+    public CapturingWebhookHandler Webhooks { get; } = new();
 
     public async Task InitializeAsync() => await _postgres.StartAsync();
 

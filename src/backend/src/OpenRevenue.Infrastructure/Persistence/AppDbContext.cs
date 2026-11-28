@@ -65,6 +65,8 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
     public DbSet<KnowledgeChunk> KnowledgeChunks => Set<KnowledgeChunk>();
     public DbSet<CollectionDraft> CollectionDrafts => Set<CollectionDraft>();
     public DbSet<AccountSignal> AccountSignals => Set<AccountSignal>();
+    public DbSet<Domain.Integrations.WebhookEndpoint> WebhookEndpoints => Set<Domain.Integrations.WebhookEndpoint>();
+    public DbSet<Domain.Integrations.WebhookDelivery> WebhookDeliveries => Set<Domain.Integrations.WebhookDelivery>();
     public DbSet<Configurations.NumberSequence> NumberSequences => Set<Configurations.NumberSequence>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

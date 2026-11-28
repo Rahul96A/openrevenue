@@ -13,6 +13,7 @@ using OpenRevenue.Application.Common.Messaging;
 using OpenRevenue.Application.Features.Ai;
 using OpenRevenue.Application.Features.Billing;
 using OpenRevenue.Application.Features.Contracts;
+using OpenRevenue.Application.Features.Integrations;
 using OpenRevenue.Infrastructure.Persistence;
 
 namespace OpenRevenue.Infrastructure.Jobs;
@@ -110,6 +111,16 @@ public sealed class KnowledgeIndexJob(TenantJobRunner runner)
         runner.RunForAllTenantsAsync(Id, () => new IndexKnowledgeCommand(), cancellationToken);
 }
 
+public sealed class WebhookDeliveryJob(TenantJobRunner runner)
+{
+    public const string Id = "webhook-delivery";
+
+    [AutomaticRetry(Attempts = 0)] // deliveries carry their own retry schedule
+    [DisableConcurrentExecution(60)]
+    public Task RunAsync(CancellationToken cancellationToken) =>
+        runner.RunForAllTenantsAsync(Id, () => new DeliverWebhooksCommand(), cancellationToken);
+}
+
 public static class BackgroundJobsSetup
 {
     public static IServiceCollection AddBackgroundJobs(this IServiceCollection services, IConfiguration configuration)
@@ -121,6 +132,7 @@ public static class BackgroundJobsSetup
         services.AddScoped<CollectionsJob>();
         services.AddScoped<AccountSignalsJob>();
         services.AddScoped<KnowledgeIndexJob>();
+        services.AddScoped<WebhookDeliveryJob>();
 
         var options = configuration.GetSection(JobsOptions.SectionName).Get<JobsOptions>() ?? new JobsOptions();
         if (!options.Enabled || BuildTimeTooling.IsActive)
@@ -161,6 +173,8 @@ public static class BackgroundJobsSetup
             AccountSignalsJob.Id, job => job.RunAsync(CancellationToken.None), options.SignalsCron);
         recurring.AddOrUpdate<KnowledgeIndexJob>(
             KnowledgeIndexJob.Id, job => job.RunAsync(CancellationToken.None), options.KnowledgeIndexCron);
+        recurring.AddOrUpdate<WebhookDeliveryJob>(
+            WebhookDeliveryJob.Id, job => job.RunAsync(CancellationToken.None), Cron.Minutely()); // retries; new events are also enqueued right away
     }
 
     public static void MapJobsDashboard(this IEndpointRouteBuilder app)

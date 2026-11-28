@@ -19,7 +19,8 @@ import type {
   BillingRunSummary,
   DemoDataSummary,
   ProblemDetails,
-  RenewalRunSummary
+  RenewalRunSummary,
+  WebhookRunSummary
 } from '../../model';
 
 import { apiFetch } from '../../../http';
@@ -241,4 +242,75 @@ export const useRunBilling = <TError = unknown,
         TContext
       > => {
       return useMutation(getRunBillingMutationOptions(options), queryClient);
+    }
+    export const getDeliverWebhooksUrl = () => {
+
+
+
+
+  return `/api/admin/jobs/webhooks/run`
+}
+
+/**
+ * @summary Deliver due webhook events now (the job runs every minute)
+ */
+export const deliverWebhooks = async ( options?: Parameters<typeof apiFetch>[1]): Promise<WebhookRunSummary> => {
+
+  return apiFetch<WebhookRunSummary>(getDeliverWebhooksUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeliverWebhooksMutationKey = () => ['deliverWebhooks'] as const;
+
+export const getDeliverWebhooksMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deliverWebhooks>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deliverWebhooks>>, TError,void, TContext> => {
+
+const mutationKey = getDeliverWebhooksMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deliverWebhooks>>, void> = () => {
+
+
+          return  deliverWebhooks(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeliverWebhooksMutationResult = NonNullable<Awaited<ReturnType<typeof deliverWebhooks>>>
+
+    export type DeliverWebhooksMutationError = unknown
+
+
+    /** @summary Deliver due webhook events now (the job runs every minute) */
+export const useDeliverWebhooks = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deliverWebhooks>>, TError,void, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deliverWebhooks>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getDeliverWebhooksMutationOptions(options), queryClient);
     }

@@ -43,6 +43,8 @@ public interface IAppDbContext
     DbSet<KnowledgeChunk> KnowledgeChunks { get; }
     DbSet<CollectionDraft> CollectionDrafts { get; }
     DbSet<AccountSignal> AccountSignals { get; }
+    DbSet<Domain.Integrations.WebhookEndpoint> WebhookEndpoints { get; }
+    DbSet<Domain.Integrations.WebhookDelivery> WebhookDeliveries { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

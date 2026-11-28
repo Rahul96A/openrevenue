@@ -11,6 +11,7 @@ using Microsoft.Extensions.Options;
 using OpenRevenue.Application.Abstractions;
 using OpenRevenue.Infrastructure.Ai;
 using OpenRevenue.Infrastructure.Auth;
+using OpenRevenue.Infrastructure.Integrations;
 using OpenRevenue.Infrastructure.Identity;
 using OpenRevenue.Infrastructure.Jobs;
 using OpenRevenue.Infrastructure.Outbound;
@@ -73,6 +74,11 @@ public static class DependencyInjection
             .Bind(configuration.GetSection(JwtOptions.SectionName))
             .PostConfigure(options =>
             {
+                if (string.IsNullOrWhiteSpace(options.SigningKey) && !string.IsNullOrWhiteSpace(options.KeyFile) && !BuildTimeTooling.IsActive)
+                {
+                    options.SigningKey = JwtOptions.LoadOrCreateKeyFile(options.KeyFile);
+                }
+
                 if (string.IsNullOrWhiteSpace(options.SigningKey) && (environment.IsDevelopment() || BuildTimeTooling.IsActive))
                 {
                     // Dev/tooling convenience only: tokens become invalid when the process restarts.
@@ -129,6 +135,9 @@ public static class DependencyInjection
 
         // AI: Azure OpenAI or Mock, always behind AiCostGuard.
         services.AddAi(configuration);
+
+        // Integrations: accounting sync, signed webhooks, MCP switch
+        services.AddIntegrations(configuration);
 
         // Real-time notifications (SignalR)
         services.AddSignalR();

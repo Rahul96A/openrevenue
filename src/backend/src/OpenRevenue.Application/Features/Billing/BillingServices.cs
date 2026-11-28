@@ -4,16 +4,28 @@ using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
 using OpenRevenue.Application.Abstractions;
 using OpenRevenue.Application.Common.Exceptions;
+using OpenRevenue.Application.Features.Integrations;
+using OpenRevenue.Domain.Integrations;
 using OpenRevenue.Domain.Billing;
 using OpenRevenue.Domain.Crm;
 
 namespace OpenRevenue.Application.Features.Billing;
 
 /// <summary>Customer emails and live UI pushes for billing events.</summary>
-public sealed class BillingNotifier(IEmailSender email, IAppUrls urls, IAppDbContext db, IRealtimeNotifier realtime)
+public sealed class BillingNotifier(IEmailSender email, IAppUrls urls, IAppDbContext db, IRealtimeNotifier realtime, IWebhookPublisher webhooks)
 {
-    public async Task InvoiceIssuedAsync(Invoice invoice, CancellationToken ct)
+    /// <param name="announce">False when an existing invoice is only re-sent (no invoice.issued webhook).</param>
+    public async Task InvoiceIssuedAsync(Invoice invoice, CancellationToken ct, bool announce = true)
     {
+        if (announce)
+        {
+            await webhooks.PublishAsync(WebhookEvents.InvoiceIssued, new
+            {
+                invoiceId = invoice.Id, number = invoice.DisplayNumber, invoice.CompanyId, invoice.SubscriptionId, invoice.Total, invoice.AmountDue, invoice.Currency,
+                issueDate = invoice.IssueDate, dueDate = invoice.DueDate, status = invoice.Status.ToString(),
+            }, ct);
+        }
+
         await realtime.PublishAsync(RealtimeEvents.InvoiceCreated, new { invoiceId = invoice.Id, number = invoice.DisplayNumber, invoice.CompanyId }, invoice.CompanyId, ct);
         var contact = invoice.Contact ?? (invoice.ContactId is { } id ? await db.Contacts.AsNoTracking().SingleOrDefaultAsync(c => c.Id == id, ct) : null);
         if (string.IsNullOrWhiteSpace(contact?.Email))
@@ -35,6 +47,17 @@ public sealed class BillingNotifier(IEmailSender email, IAppUrls urls, IAppDbCon
 
     public async Task PaymentReceivedAsync(Invoice invoice, Payment payment, CancellationToken ct)
     {
+        var paymentData = new
+        {
+            paymentId = payment.Id, invoiceId = invoice.Id, invoiceNumber = invoice.DisplayNumber, invoice.CompanyId, payment.Amount, payment.Currency,
+            method = payment.Method.ToString(), provider = payment.Provider.ToString(), invoiceStatus = invoice.Status.ToString(), amountDue = invoice.AmountDue,
+        };
+        await webhooks.PublishAsync(WebhookEvents.PaymentReceived, paymentData, ct);
+        if (invoice.Status == InvoiceStatus.Paid)
+        {
+            await webhooks.PublishAsync(WebhookEvents.InvoicePaid, new { invoiceId = invoice.Id, number = invoice.DisplayNumber, invoice.CompanyId, invoice.Total, invoice.Currency, paidAt = invoice.PaidAt }, ct);
+        }
+
         var eventName = invoice.Status == InvoiceStatus.Paid ? RealtimeEvents.InvoicePaid : RealtimeEvents.PaymentRecorded;
         await realtime.PublishAsync(eventName, new
         {

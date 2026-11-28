@@ -25,6 +25,13 @@ try
         .AddInfrastructure(builder.Configuration, builder.Environment)
         .AddApiServices(builder.Configuration);
 
+    // Optional read-only MCP server for external AI clients (search deals, invoice status, AR summary).
+    var mcpEnabled = builder.Configuration.GetValue("Integrations:McpEnabled", true);
+    if (mcpEnabled)
+    {
+        builder.Services.AddMcpServer().WithHttpTransport(o => o.Stateless = true).WithTools<OpenRevenueMcpTools>();
+    }
+
     var app = builder.Build();
 
     if (app.Configuration.GetValue("Api:TrustForwardedHeaders", false))
@@ -62,6 +69,11 @@ try
     app.MapPublicPaymentEndpoints();
     app.MapReportEndpoints();
     app.MapAiEndpoints();
+    app.MapIntegrationEndpoints();
+    if (mcpEnabled)
+    {
+        app.MapMcp("/mcp").RequireAuthorization(OpenRevenue.Domain.Identity.Policies.Staff).RequireRateLimiting(ApiServiceCollectionExtensions.PublicRateLimit);
+    }
     app.MapJobsDashboard();
 
     // Build-time OpenAPI generation boots the app without a database.

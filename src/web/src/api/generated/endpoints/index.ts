@@ -10,6 +10,7 @@ export * from './contacts/contacts';
 export * from './contracts/contracts';
 export * from './dashboard/dashboard';
 export * from './deals/deals';
+export * from './integrations/integrations';
 export * from './invoices/invoices';
 export * from './knowledge-base/knowledge-base';
 export * from './portal/portal';

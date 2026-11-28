@@ -1,0 +1,16 @@
+{
+  "name": "openrevenue-e2e",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Playwright golden-path tests against the docker compose stack (Mock AI mode).",
+  "type": "module",
+  "scripts": {
+    "test": "playwright test",
+    "test:headed": "playwright test --headed",
+    "report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.1",
+    "typescript": "^5.9.3"
+  }
+}

@@ -163,6 +163,7 @@ internal sealed class QuoteCommandHandlers(
     QuoteNotifier notifier,
     ISequenceGenerator sequences,
     IAppUrls urls,
+    Integrations.IWebhookPublisher webhooks,
     TimeProvider clock) :
     IRequestHandler<CreateQuoteCommand, QuoteDetailDto>,
     IRequestHandler<UpdateQuoteCommand, QuoteDetailDto>,
@@ -439,6 +440,11 @@ internal sealed class QuoteCommandHandlers(
 
         var delivered = await notifier.QuoteSentAsync(quote, contact.Email!, $"{contact.FirstName} {contact.LastName}",
             user.DisplayName ?? "Your account team", urls.PublicQuote(quote.PublicToken), cancellationToken, request.CoverNote);
+        await webhooks.PublishAsync(Domain.Integrations.WebhookEvents.QuoteSent, new
+        {
+            quoteId = quote.Id, number = quote.DisplayNumber, quote.Version, quote.DealId, quote.CompanyId, quote.Total, quote.Currency,
+            validUntil = quote.ValidUntil, sentAt = quote.SentAt,
+        }, cancellationToken);
         if (!delivered)
         {
             LogOnDeal(quote, $"Email for {quote.DisplayNumber} could not be delivered", "Share the quote link manually or try sending again.");
