@@ -21,7 +21,10 @@ public sealed record UpdateQuoteCommand(Guid Id, UpdateQuoteRequest Request) : I
 public sealed record PreviewQuoteQuery(Guid Id, UpdateQuoteRequest Request) : IRequest<QuotePreviewDto>;
 public sealed record SubmitQuoteCommand(Guid Id) : IRequest<QuoteDetailDto>;
 public sealed record DecideApprovalCommand(Guid QuoteId, Guid ApprovalId, bool Approve, string? Comment) : IRequest<QuoteDetailDto>;
-public sealed record SendQuoteCommand(Guid Id) : IRequest<QuoteDetailDto>;
+/// <param name="CoverNote">Optional personal note shown above the quote details (e.g. a reviewed Quote Copilot draft).</param>
+public sealed record SendQuoteCommand(Guid Id, string? CoverNote = null) : IRequest<QuoteDetailDto>;
+
+public sealed record SendQuoteRequest(string? CoverNote);
 public sealed record ReviseQuoteCommand(Guid Id) : IRequest<QuoteDetailDto>;
 public sealed record DeleteQuoteCommand(Guid Id) : IRequest<bool>;
 public sealed record GetQuoteDiffQuery(Guid Id, Guid? AgainstId) : IRequest<QuoteDiffDto>;
@@ -435,7 +438,7 @@ internal sealed class QuoteCommandHandlers(
         await db.SaveChangesAsync(cancellationToken);
 
         var delivered = await notifier.QuoteSentAsync(quote, contact.Email!, $"{contact.FirstName} {contact.LastName}",
-            user.DisplayName ?? "Your account team", urls.PublicQuote(quote.PublicToken), cancellationToken);
+            user.DisplayName ?? "Your account team", urls.PublicQuote(quote.PublicToken), cancellationToken, request.CoverNote);
         if (!delivered)
         {
             LogOnDeal(quote, $"Email for {quote.DisplayNumber} could not be delivered", "Share the quote link manually or try sending again.");

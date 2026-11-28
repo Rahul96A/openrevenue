@@ -9,6 +9,7 @@ import { ApiError } from '@/api/http'
 import { ActivityTimeline } from '@/components/crm/ActivityTimeline'
 import { DealFormDialog } from '@/components/crm/DealFormDialog'
 import { DealQuotesCard } from '@/components/cpq/DealQuotesCard'
+import { AskCopilotButton } from '@/components/ai/AskCopilotButton'
 import { LostReasonDialog } from '@/components/crm/LostReasonDialog'
 import { StageBadge } from '@/components/crm/pickers'
 import { Button } from '@/components/ui/button'
@@ -86,6 +87,7 @@ export function DealDetailPage({ dealId }: { dealId: string }) {
           </div>
         </div>
         <div className="flex gap-2">
+          <AskCopilotButton dealId={deal.id} dealName={deal.name} />
           <Button variant="outline" onClick={() => setEditing(true)}>
             <Pencil aria-hidden /> Edit
           </Button>

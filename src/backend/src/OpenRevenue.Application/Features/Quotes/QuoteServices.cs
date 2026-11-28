@@ -102,11 +102,13 @@ public sealed class QuoteNotifier(IEmailSender email, IUserDirectory users, IApp
             "Open quote", urls.App($"/quotes/{quote.Id}"), ct), ct);
     }
 
-    public async Task<bool> QuoteSentAsync(Quote quote, string toEmail, string? toName, string senderName, string publicUrl, CancellationToken ct) =>
+    public async Task<bool> QuoteSentAsync(Quote quote, string toEmail, string? toName, string senderName, string publicUrl, CancellationToken ct, string? coverNote = null) =>
         await email.SendAsync(await BuildAsync(
             toEmail, toName,
             $"Your quote {quote.DisplayNumber} — {quote.Title}",
-            $"Hi {Enc(toName?.Split(' ')[0] ?? "there")},<br/><br/>{Enc(senderName)} has shared a quote with you. You can review the details, ask questions and accept it online.",
+            string.IsNullOrWhiteSpace(coverNote)
+                ? $"Hi {Enc(toName?.Split(' ')[0] ?? "there")},<br/><br/>{Enc(senderName)} has shared a quote with you. You can review the details, ask questions and accept it online."
+                : Enc(coverNote.Trim()).Replace("\n", "<br/>"),
             [("Quote", $"{quote.DisplayNumber} (version {quote.Version})"), ("Total (first year)", $"{quote.Total:N2} {quote.Currency}"), ("Valid until", quote.ValidUntil.ToString("MMMM d, yyyy"))],
             "View your quote", publicUrl, ct), ct);
 

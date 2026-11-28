@@ -86,7 +86,7 @@ Key cross-cutting rules:
   then the single handler. Expected failures map to RFC 7807 problem details.
 - **Search**: companies, contacts, deals and timeline entries each have a stored, generated `tsvector` column
   (GIN-indexed, `simple` config). Global search runs prefix queries against them (`acm cor` → `acm:* & cor:*`).
-  Semantic search over notes (pgvector) arrives with the AI layer in Phase 7.
+  Queries of three or more words also show **Similar notes · AI**: timeline notes found by meaning (pgvector embeddings).
 - **Timeline**: `ActivityLog` holds notes, logged calls/emails/meetings, tasks, stage changes and (later) AI tool
   calls. Entries on a deal or contact also carry the company id, so a company's timeline rolls everything up.
   System and AI entries can't be deleted because they are the audit trail.
@@ -232,6 +232,42 @@ one product:
 - The page refreshes itself when invoices are issued or paid (SignalR), so a customer payment shows up as collected
   revenue without a reload.
 
+## AI layer
+
+All AI runs against **one Azure OpenAI deployment pair** (a mini chat model and a small embeddings model, names set in
+config) or the free **Mock** (the default in Development and docker compose). Every model call goes through
+**`AiCostGuard`**:
+
+- **Hard caps.** Before each call the guard reserves its worst-case cost (prompt + `max_output_tokens` at the
+  configured per-model rates) and refuses the call if it could take spend past the **daily cap ($0.75)** or the
+  **total cap ($8.00)**. Users see "AI budget reached"; everything that isn't AI keeps working.
+- **Every call is priced and recorded** in the `ai_usage` table (agent, model, input/output tokens, USD, cached).
+  Rates per model live in `appsettings.json` (`AI:Rates`); a model without a rate is refused at startup in Azure mode.
+- **`max_output_tokens`** (default 600) is set on every call, and tool loops are limited to 4 rounds per message.
+- **Identical prompts are cached for 24 hours** in Postgres (`ai_cache`), keyed by workspace, model, messages, tools
+  and options. Cache hits cost nothing.
+- Admins see **"AI spend: $x.xx / $8.00"** in the header; resetting demo data never resets spend.
+
+Every agent is a system prompt plus **typed tools that call Application services**, so tenant and role checks are the
+same as everywhere else. The model never sees SQL. **Every tool call is logged to the activity log** (kind
+`AiAction`), and every AI-generated outbound action (a quote, an email, a payment link) is only a proposal until a
+person clicks to confirm it. Chats stream over server-sent events and show which tools were used.
+
+| Agent | Where | What it does |
+| --- | --- | --- |
+| Quote Copilot | **Ask AI** in the header, or **Ask Copilot** on a deal | Finds the deal, prices a draft quote with the real pricing engine and guardrails, summarises deal history, drafts cover emails. "Create draft quote" and "Send with this note" are separate, confirmed steps. |
+| Closing Agent | Public quote page ("Questions? Ask us") | Answers only from the quote and the published FAQ/terms (**Catalog → Knowledge base**), retrieved by similarity search over pgvector embeddings. It escalates pricing requests and unanswerable questions to the rep (task + email). |
+| Billing Agent | Customer portal ("Billing assistant") | What do I owe, list invoices, offer a card payment or an invoice email. Read-only: the customer confirms each action. |
+| Collections Agent | **Collections** (Finance, admins); daily at 06:30 UTC or **Draft reminders now** | Ranks overdue invoices by amount × days overdue × payment risk, drafts reminders whose tone escalates (friendly → firm → final) and queues them for approval. Approved emails get a fresh payment link. |
+| Renewal & expansion signals | Home and company pages; nightly at 02:00 UTC | Flags renewals within 90 days, seat growth and payment issues, with a one-paragraph brief and a suggested next action. |
+| Data Q&A | **Ask AI → Data Q&A** | Picks one of the fixed report functions (the same ones as Reports and CSV export) and answers with a table plus chart. |
+
+**Mock mode** is deterministic C#: it reads the request with simple rules, makes the same tool calls a model would
+(so authorisation, logging, proposals and charts run for real) and writes the reply from the tool results. Replies
+start with "(mock)". Mock embeddings are hashed word features, so retrieval works offline too. To use Azure OpenAI,
+set `AI_MODE=Azure`, the endpoint, key, both deployment names and their model names in `.env` (see `.env.example`).
+The full Azure setup guide and cost notes come in Phase 8.
+
 ## Local development without Docker for the apps
 
 ```bash
@@ -269,7 +305,7 @@ Useful commands:
 | 4 | Public quote page, demo e-signature + signed PDF certificate, contracts, renewal calendar + Hangfire alerts | ✅ |
 | 5 | Subscriptions + proration, daily billing run, invoices + tax, Stripe test payments, customer portal, live updates | ✅ |
 | 6 | Revenue reporting dashboard: quoted/billed/collected, MRR/ARR, churn, AR aging, DSO, pipeline, win rate, top customers, CSV | ✅ |
-| 7 | AI layer: `AiCostGuard`, Mock mode, six agents | ⏳ |
+| 7 | AI layer: `AiCostGuard` spend caps + cache, Mock mode, six agents, RAG knowledge base, semantic note search, spend badge | ✅ |
 | 8 | Playwright golden paths, full docs, demo script | ⏳ |
 
 ## License

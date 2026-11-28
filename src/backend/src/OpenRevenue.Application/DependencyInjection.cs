@@ -18,6 +18,17 @@ public static class DependencyInjection
         services.AddScoped<Features.PublicQuotes.PublicQuoteAccess>();
         services.AddScoped<Features.Billing.BillingEngine>();
         services.AddScoped<Features.Reporting.ReportEngine>();
+
+        // AI agents (Phase 7): the runner streams a turn; each agent is a prompt plus typed tools.
+        services.AddScoped<Features.Ai.AgentRunner>();
+        services.AddScoped<Features.Ai.KnowledgeService>();
+        services.AddScoped<Features.Ai.QuoteCopilotAgent>();
+        services.AddScoped<Features.Ai.IAgent>(sp => sp.GetRequiredService<Features.Ai.QuoteCopilotAgent>());
+        services.AddScoped<Features.Ai.IAgent, Features.Ai.DataQaAgent>();
+        services.AddScoped<Features.Ai.IAgent, Features.Ai.ClosingAgent>();
+        services.AddScoped<Features.Ai.IAgent, Features.Ai.BillingAgent>();
+        services.AddScoped<Features.Ai.CollectionsAgent>();
+        services.AddScoped<Features.Ai.RenewalSignalsAgent>();
         services.AddScoped<Features.Billing.BillingNotifier>();
         services.AddScoped<Features.Billing.InvoiceReader>();
         services.AddScoped<Features.Billing.PaymentLinkService>();

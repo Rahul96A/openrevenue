@@ -23,7 +23,10 @@ import type {
 import type {
   GlobalSearchParams,
   HttpValidationProblemDetails,
-  SearchHit
+  ProblemDetails,
+  SearchHit,
+  SemanticNoteDto,
+  SemanticNoteSearchParams
 } from '../../model';
 
 import { apiFetch } from '../../../http';
@@ -47,6 +50,113 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getSemanticNoteSearchUrl = (params: SemanticNoteSearchParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/search/semantic?${stringifiedParams}` : `/api/search/semantic`
+}
+
+/**
+ * @summary Meaning-based search over timeline notes and emails (pgvector)
+ */
+export const semanticNoteSearch = async (params: SemanticNoteSearchParams, options?: Parameters<typeof apiFetch>[1]): Promise<SemanticNoteDto[]> => {
+
+  return apiFetch<SemanticNoteDto[]>(getSemanticNoteSearchUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getSemanticNoteSearchQueryKey = (params?: SemanticNoteSearchParams,) => {
+    return [
+    `/api/search/semantic`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getSemanticNoteSearchQueryOptions = <TData = Awaited<ReturnType<typeof semanticNoteSearch>>, TError = HttpValidationProblemDetails | ProblemDetails>(params: SemanticNoteSearchParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof semanticNoteSearch>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getSemanticNoteSearchQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof semanticNoteSearch>>> = ({ signal }) => semanticNoteSearch(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof semanticNoteSearch>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type SemanticNoteSearchQueryResult = NonNullable<Awaited<ReturnType<typeof semanticNoteSearch>>>
+export type SemanticNoteSearchQueryError = HttpValidationProblemDetails | ProblemDetails
+
+
+/** @summary Meaning-based search over timeline notes and emails (pgvector) */
+export function useSemanticNoteSearch<TData = Awaited<ReturnType<typeof semanticNoteSearch>>, TError = HttpValidationProblemDetails | ProblemDetails>(
+ params: SemanticNoteSearchParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof semanticNoteSearch>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof semanticNoteSearch>>,
+          TError,
+          Awaited<ReturnType<typeof semanticNoteSearch>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Meaning-based search over timeline notes and emails (pgvector) */
+export function useSemanticNoteSearch<TData = Awaited<ReturnType<typeof semanticNoteSearch>>, TError = HttpValidationProblemDetails | ProblemDetails>(
+ params: SemanticNoteSearchParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof semanticNoteSearch>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof semanticNoteSearch>>,
+          TError,
+          Awaited<ReturnType<typeof semanticNoteSearch>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Meaning-based search over timeline notes and emails (pgvector) */
+export function useSemanticNoteSearch<TData = Awaited<ReturnType<typeof semanticNoteSearch>>, TError = HttpValidationProblemDetails | ProblemDetails>(
+ params: SemanticNoteSearchParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof semanticNoteSearch>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Meaning-based search over timeline notes and emails (pgvector) */
+export function useSemanticNoteSearch<TData = Awaited<ReturnType<typeof semanticNoteSearch>>, TError = HttpValidationProblemDetails | ProblemDetails>(
+ params: SemanticNoteSearchParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof semanticNoteSearch>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getSemanticNoteSearchQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
 
 export const getGlobalSearchUrl = (params: GlobalSearchParams,) => {
   const normalizedParams = new URLSearchParams();

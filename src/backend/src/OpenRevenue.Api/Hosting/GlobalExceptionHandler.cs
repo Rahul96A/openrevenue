@@ -1,3 +1,4 @@
+using OpenRevenue.Application.Abstractions;
 using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
@@ -26,6 +27,7 @@ internal sealed class GlobalExceptionHandler(IProblemDetailsService problemDetai
             NotFoundException e => Problem(StatusCodes.Status404NotFound, "Not found", e.Message),
             GoneException e => Problem(StatusCodes.Status410Gone, "No longer available", e.Message),
             BusinessRuleException e => WithCode(Problem(StatusCodes.Status422UnprocessableEntity, "Business rule violated", e.Message), e.Code),
+            AiBudgetExceededException e => WithCode(Problem(StatusCodes.Status429TooManyRequests, "AI budget reached", e.Message), "ai_budget_reached"),
             OperationCanceledException => Problem(499, "Request cancelled", null),
             _ => Problem(StatusCodes.Status500InternalServerError, "An unexpected error occurred.", null),
         };

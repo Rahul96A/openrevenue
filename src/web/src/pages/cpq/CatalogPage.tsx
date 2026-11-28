@@ -27,8 +27,9 @@ import { ROLE_LABELS, ROLES } from '@/lib/roles'
 import { cn } from '@/lib/utils'
 import { PriceBooksTab } from './PriceBooksTab'
 import { TaxRulesTab } from './TaxRulesTab'
+import { KnowledgeTab } from './KnowledgeTab'
 
-export type CatalogTab = 'products' | 'price-books' | 'guardrails' | 'templates' | 'tax'
+export type CatalogTab = 'products' | 'price-books' | 'guardrails' | 'templates' | 'tax' | 'knowledge'
 
 const TABS: { id: CatalogTab; label: string }[] = [
   { id: 'products', label: 'Products' },
@@ -36,6 +37,7 @@ const TABS: { id: CatalogTab; label: string }[] = [
   { id: 'guardrails', label: 'Discount guardrails' },
   { id: 'templates', label: 'Quote templates' },
   { id: 'tax', label: 'Tax rules' },
+  { id: 'knowledge', label: 'Knowledge base' },
 ]
 
 export function CatalogPage({ tab, onTabChange }: { tab: CatalogTab; onTabChange: (tab: CatalogTab) => void }) {
@@ -72,6 +74,7 @@ export function CatalogPage({ tab, onTabChange }: { tab: CatalogTab; onTabChange
         {tab === 'guardrails' && <GuardrailsTab canManage={canManage} />}
         {tab === 'templates' && <TemplatesTab canManage={isAdmin} />}
         {tab === 'tax' && <TaxRulesTab canManage={canManage} />}
+        {tab === 'knowledge' && <KnowledgeTab canManage={isAdmin} />}
       </div>
     </div>
   )

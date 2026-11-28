@@ -25,6 +25,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ChatRequest,
   DeclineQuoteRequest,
   HttpValidationProblemDetails,
   ProblemDetails,
@@ -74,7 +75,79 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   return result;
 };
 
-export const getGetPublicQuoteUrl = (token: string,) => {
+export const getChatWithClosingAgentUrl = (token: string,) => {
+
+
+
+
+  return `/api/public/quotes/${token}/chat`
+}
+
+/**
+ * @summary Ask the Closing Agent about this quote (streams server-sent events)
+ */
+export const chatWithClosingAgent = async (token: string,
+    chatRequest: ChatRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getChatWithClosingAgentUrl(token),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(chatRequest)
+  }
+);}
+
+
+
+
+
+export const getChatWithClosingAgentMutationKey = () => ['chatWithClosingAgent'] as const;
+
+export const getChatWithClosingAgentMutationOptions = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chatWithClosingAgent>>, TError,ChatWithClosingAgentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof chatWithClosingAgent>>, TError,ChatWithClosingAgentMutationVariables, TContext> => {
+
+const mutationKey = getChatWithClosingAgentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof chatWithClosingAgent>>, ChatWithClosingAgentMutationVariables> = (props) => {
+          const {token,data} = props ?? {};
+
+          return  chatWithClosingAgent(token,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChatWithClosingAgentMutationResult = NonNullable<Awaited<ReturnType<typeof chatWithClosingAgent>>>
+    export type ChatWithClosingAgentMutationBody = ChatRequest
+    export type ChatWithClosingAgentMutationError = HttpValidationProblemDetails | ProblemDetails
+    export type ChatWithClosingAgentMutationVariables = {token: string;data: ChatRequest}
+
+    /** @summary Ask the Closing Agent about this quote (streams server-sent events) */
+export const useChatWithClosingAgent = <TError = HttpValidationProblemDetails | ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chatWithClosingAgent>>, TError,ChatWithClosingAgentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof chatWithClosingAgent>>,
+        TError,
+        ChatWithClosingAgentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChatWithClosingAgentMutationOptions(options), queryClient);
+    }
+    export const getGetPublicQuoteUrl = (token: string,) => {
 
 
 

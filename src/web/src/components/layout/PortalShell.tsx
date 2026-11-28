@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button'
 import { useAuth } from '@/lib/auth'
 import { useRealtimeUpdates } from '@/lib/realtime'
 import { initials } from '@/lib/utils'
+import { FloatingChat } from '@/components/ai/FloatingChat'
 import { ThemeToggle } from './AppShell'
 
 const LINKS = [
@@ -58,7 +59,15 @@ export function PortalShell() {
       <main id="main" className="mx-auto max-w-5xl px-4 py-6 sm:px-6 sm:py-8">
         <Outlet />
       </main>
-      <footer className="mx-auto flex max-w-5xl items-center gap-1.5 px-4 pb-8 text-xs text-muted-foreground sm:px-6">
+      <FloatingChat
+        label="Billing assistant"
+        title="Billing assistant"
+        description="Ask about invoices and payments. Payments and emails only happen when you click to confirm."
+        endpoint="/api/portal/chat"
+        latestUrl="/api/portal/chat/latest"
+        suggestions={['What do I owe?', "Send me last month's invoice", 'Pay my oldest open invoice']}
+      />
+      <footer className="mx-auto flex max-w-5xl items-center gap-1.5 px-4 pb-24 text-xs text-muted-foreground sm:px-6">
         <LogoMark className="size-4" /> Powered by OpenRevenue
       </footer>
     </div>

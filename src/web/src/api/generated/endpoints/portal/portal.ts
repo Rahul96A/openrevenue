@@ -25,6 +25,9 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AiConversationDto,
+  ChatRequest,
+  HttpValidationProblemDetails,
   InvoiceDetailDto,
   InvoiceSummaryDto,
   PortalPayResponse,
@@ -37,6 +40,26 @@ import { apiFetch } from '../../../http';
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
 
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
@@ -496,4 +519,239 @@ export const usePayPortalInvoice = <TError = ProblemDetails,
         TContext
       > => {
       return useMutation(getPayPortalInvoiceMutationOptions(options), queryClient);
+    }
+    export const getChatWithBillingAgentUrl = () => {
+
+
+
+
+  return `/api/portal/chat`
+}
+
+/**
+ * @summary Billing Agent chat (streams server-sent events)
+ */
+export const chatWithBillingAgent = async (chatRequest: ChatRequest, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getChatWithBillingAgentUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(chatRequest)
+  }
+);}
+
+
+
+
+
+export const getChatWithBillingAgentMutationKey = () => ['chatWithBillingAgent'] as const;
+
+export const getChatWithBillingAgentMutationOptions = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chatWithBillingAgent>>, TError,ChatWithBillingAgentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof chatWithBillingAgent>>, TError,ChatWithBillingAgentMutationVariables, TContext> => {
+
+const mutationKey = getChatWithBillingAgentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof chatWithBillingAgent>>, ChatWithBillingAgentMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  chatWithBillingAgent(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChatWithBillingAgentMutationResult = NonNullable<Awaited<ReturnType<typeof chatWithBillingAgent>>>
+    export type ChatWithBillingAgentMutationBody = ChatRequest
+    export type ChatWithBillingAgentMutationError = HttpValidationProblemDetails
+    export type ChatWithBillingAgentMutationVariables = {data: ChatRequest}
+
+    /** @summary Billing Agent chat (streams server-sent events) */
+export const useChatWithBillingAgent = <TError = HttpValidationProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chatWithBillingAgent>>, TError,ChatWithBillingAgentMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof chatWithBillingAgent>>,
+        TError,
+        ChatWithBillingAgentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChatWithBillingAgentMutationOptions(options), queryClient);
+    }
+    export const getGetPortalChatUrl = () => {
+
+
+
+
+  return `/api/portal/chat/latest`
+}
+
+export const getPortalChat = async ( options?: Parameters<typeof apiFetch>[1]): Promise<AiConversationDto | void> => {
+
+  return apiFetch<AiConversationDto | void>(getGetPortalChatUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPortalChatQueryKey = () => {
+    return [
+    `/api/portal/chat/latest`
+    ] as const;
+    }
+
+
+export const getGetPortalChatQueryOptions = <TData = Awaited<ReturnType<typeof getPortalChat>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalChat>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPortalChatQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPortalChat>>> = ({ signal }) => getPortalChat({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPortalChat>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPortalChatQueryResult = NonNullable<Awaited<ReturnType<typeof getPortalChat>>>
+export type GetPortalChatQueryError = unknown
+
+
+export function useGetPortalChat<TData = Awaited<ReturnType<typeof getPortalChat>>, TError = unknown>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalChat>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalChat>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalChat>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPortalChat<TData = Awaited<ReturnType<typeof getPortalChat>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalChat>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalChat>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalChat>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPortalChat<TData = Awaited<ReturnType<typeof getPortalChat>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalChat>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPortalChat<TData = Awaited<ReturnType<typeof getPortalChat>>, TError = unknown>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalChat>>, TError, TData>>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPortalChatQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+export const getEmailPortalInvoiceUrl = (id: string,) => {
+
+
+
+
+  return `/api/portal/invoices/${id}/email`
+}
+
+/**
+ * @summary Email an invoice link to the signed-in customer
+ */
+export const emailPortalInvoice = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<boolean> => {
+
+  return apiFetch<boolean>(getEmailPortalInvoiceUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getEmailPortalInvoiceMutationKey = () => ['emailPortalInvoice'] as const;
+
+export const getEmailPortalInvoiceMutationOptions = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof emailPortalInvoice>>, TError,EmailPortalInvoiceMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof emailPortalInvoice>>, TError,EmailPortalInvoiceMutationVariables, TContext> => {
+
+const mutationKey = getEmailPortalInvoiceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof emailPortalInvoice>>, EmailPortalInvoiceMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  emailPortalInvoice(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type EmailPortalInvoiceMutationResult = NonNullable<Awaited<ReturnType<typeof emailPortalInvoice>>>
+
+    export type EmailPortalInvoiceMutationError = ProblemDetails
+    export type EmailPortalInvoiceMutationVariables = {id: string}
+
+    /** @summary Email an invoice link to the signed-in customer */
+export const useEmailPortalInvoice = <TError = ProblemDetails,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof emailPortalInvoice>>, TError,EmailPortalInvoiceMutationVariables, TContext>, request?: SecondParameter<typeof apiFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof emailPortalInvoice>>,
+        TError,
+        EmailPortalInvoiceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getEmailPortalInvoiceMutationOptions(options), queryClient);
     }

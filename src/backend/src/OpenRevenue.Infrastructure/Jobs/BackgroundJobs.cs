@@ -10,6 +10,7 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OpenRevenue.Application.Abstractions;
 using OpenRevenue.Application.Common.Messaging;
+using OpenRevenue.Application.Features.Ai;
 using OpenRevenue.Application.Features.Billing;
 using OpenRevenue.Application.Features.Contracts;
 using OpenRevenue.Infrastructure.Persistence;
@@ -31,6 +32,15 @@ public sealed class JobsOptions
 
     /// <summary>Cron (UTC) for the billing run: invoices due subscriptions, applies cancellations, marks overdue invoices.</summary>
     public string BillingCron { get; set; } = "0 6 * * *";
+
+    /// <summary>Cron (UTC) for the Collections Agent: rank overdue invoices and draft reminders for approval.</summary>
+    public string CollectionsCron { get; set; } = "30 6 * * *";
+
+    /// <summary>Cron (UTC) for renewal &amp; expansion signals (AI account briefs).</summary>
+    public string SignalsCron { get; set; } = "0 2 * * *";
+
+    /// <summary>Cron (UTC) for embedding new timeline notes and changed knowledge articles.</summary>
+    public string KnowledgeIndexCron { get; set; } = "*/30 * * * *";
 }
 
 /// <summary>Runs an Application request once per tenant, each in its own scope and tenant context.</summary>
@@ -73,6 +83,33 @@ public sealed class BillingRunJob(TenantJobRunner runner)
         runner.RunForAllTenantsAsync(Id, () => new RunBillingCommand(), cancellationToken);
 }
 
+public sealed class CollectionsJob(TenantJobRunner runner)
+{
+    public const string Id = "ai-collections";
+
+    [AutomaticRetry(Attempts = 0)] // never retry model calls blindly: spend is capped, drafts wait for approval anyway
+    public Task RunAsync(CancellationToken cancellationToken) =>
+        runner.RunForAllTenantsAsync(Id, () => new RunCollectionsCommand(), cancellationToken);
+}
+
+public sealed class AccountSignalsJob(TenantJobRunner runner)
+{
+    public const string Id = "ai-account-signals";
+
+    [AutomaticRetry(Attempts = 0)]
+    public Task RunAsync(CancellationToken cancellationToken) =>
+        runner.RunForAllTenantsAsync(Id, () => new RunRenewalSignalsCommand(), cancellationToken);
+}
+
+public sealed class KnowledgeIndexJob(TenantJobRunner runner)
+{
+    public const string Id = "ai-knowledge-index";
+
+    [AutomaticRetry(Attempts = 0)]
+    public Task RunAsync(CancellationToken cancellationToken) =>
+        runner.RunForAllTenantsAsync(Id, () => new IndexKnowledgeCommand(), cancellationToken);
+}
+
 public static class BackgroundJobsSetup
 {
     public static IServiceCollection AddBackgroundJobs(this IServiceCollection services, IConfiguration configuration)
@@ -81,6 +118,9 @@ public static class BackgroundJobsSetup
         services.AddScoped<TenantJobRunner>();
         services.AddScoped<ContractRenewalsJob>();
         services.AddScoped<BillingRunJob>();
+        services.AddScoped<CollectionsJob>();
+        services.AddScoped<AccountSignalsJob>();
+        services.AddScoped<KnowledgeIndexJob>();
 
         var options = configuration.GetSection(JobsOptions.SectionName).Get<JobsOptions>() ?? new JobsOptions();
         if (!options.Enabled || BuildTimeTooling.IsActive)
@@ -115,6 +155,12 @@ public static class BackgroundJobsSetup
             ContractRenewalsJob.Id, job => job.RunAsync(CancellationToken.None), options.ContractRenewalsCron);
         recurring.AddOrUpdate<BillingRunJob>(
             BillingRunJob.Id, job => job.RunAsync(CancellationToken.None), options.BillingCron);
+        recurring.AddOrUpdate<CollectionsJob>(
+            CollectionsJob.Id, job => job.RunAsync(CancellationToken.None), options.CollectionsCron);
+        recurring.AddOrUpdate<AccountSignalsJob>(
+            AccountSignalsJob.Id, job => job.RunAsync(CancellationToken.None), options.SignalsCron);
+        recurring.AddOrUpdate<KnowledgeIndexJob>(
+            KnowledgeIndexJob.Id, job => job.RunAsync(CancellationToken.None), options.KnowledgeIndexCron);
     }
 
     public static void MapJobsDashboard(this IEndpointRouteBuilder app)

@@ -9,6 +9,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using OpenRevenue.Application.Abstractions;
+using OpenRevenue.Infrastructure.Ai;
 using OpenRevenue.Infrastructure.Auth;
 using OpenRevenue.Infrastructure.Identity;
 using OpenRevenue.Infrastructure.Jobs;
@@ -91,6 +92,7 @@ public static class DependencyInjection
         services.AddScoped<DemoCpqSeeder>();
         services.AddScoped<DemoContractSeeder>();
         services.AddScoped<DemoBillingSeeder>();
+        services.AddScoped<DemoAiSeeder>();
         services.AddBackgroundJobs(configuration);
 
         // Outbound: email, numbering, links, documents
@@ -124,6 +126,9 @@ public static class DependencyInjection
 
             return sp.GetRequiredService<SimulatedPaymentGateway>();
         });
+
+        // AI: Azure OpenAI or Mock, always behind AiCostGuard.
+        services.AddAi(configuration);
 
         // Real-time notifications (SignalR)
         services.AddSignalR();

@@ -31,6 +31,12 @@ export function setAccessToken(token: string | null) {
   accessToken = token
 }
 
+export function getAccessToken() {
+  return accessToken
+}
+
+export const apiBaseUrl = import.meta.env.VITE_API_BASE_URL ?? ''
+
 const baseUrl = import.meta.env.VITE_API_BASE_URL ?? ''
 
 export async function apiFetch<T>(url: string, options: RequestInit = {}): Promise<T> {

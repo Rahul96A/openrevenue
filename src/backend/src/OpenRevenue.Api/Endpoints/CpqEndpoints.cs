@@ -142,8 +142,8 @@ public static class CpqEndpoints
                 TypedResults.Ok(await s.SendAsync(new DecideApprovalCommand(id, approvalId, false, body.Comment), ct)))
             .WithName("RejectQuote").ProducesValidationProblem().ProducesProblem(403).ProducesProblem(422);
 
-        quotes.MapPost("/{id:guid}/send", async Task<Ok<QuoteDetailDto>> (Guid id, ISender s, CancellationToken ct) =>
-                TypedResults.Ok(await s.SendAsync(new SendQuoteCommand(id), ct)))
+        quotes.MapPost("/{id:guid}/send", async Task<Ok<QuoteDetailDto>> (Guid id, SendQuoteRequest? request, ISender s, CancellationToken ct) =>
+                TypedResults.Ok(await s.SendAsync(new SendQuoteCommand(id, request?.CoverNote), ct)))
             .RequireAuthorization(Policies.Sales).WithName("SendQuote").WithSummary("Email the quote link to the recipient (creates the public link)")
             .ProducesProblem(422);
 

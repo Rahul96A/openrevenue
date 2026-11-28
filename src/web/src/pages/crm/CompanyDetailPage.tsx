@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { deleteCompany, useGetCompany } from '@/api/generated/endpoints/companies/companies'
 import { ApiError } from '@/api/http'
 import { ActivityTimeline } from '@/components/crm/ActivityTimeline'
+import { AccountSignalsCard } from '@/components/ai/AccountSignalsCard'
 import { CompanyFormDialog } from '@/components/crm/CompanyFormDialog'
 import { ContactFormDialog } from '@/components/crm/ContactFormDialog'
 import { DealFormDialog } from '@/components/crm/DealFormDialog'
@@ -164,7 +165,10 @@ export function CompanyDetailPage({ companyId }: { companyId: string }) {
           </Card>
         </div>
 
-        <ActivityTimeline target={{ companyId: c.id }} />
+        <div className="space-y-5">
+          <AccountSignalsCard companyId={c.id} />
+          <ActivityTimeline target={{ companyId: c.id }} />
+        </div>
       </div>
 
       <CompanyFormDialog open={editing} onOpenChange={setEditing} company={c} />

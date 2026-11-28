@@ -30,6 +30,7 @@ import { PortalHomePage, PortalInvoicePage, PortalInvoicesPage } from '@/pages/p
 import { PortalSignInPage, type PortalSignInSearch } from '@/pages/portal/PortalSignInPage'
 import { INVOICE_STATUSES, SUBSCRIPTION_STATUSES } from '@/lib/billing'
 import { ReportsPage } from '@/pages/reports/ReportsPage'
+import { CollectionsPage } from '@/pages/ai/CollectionsPage'
 import { RANGE_PRESETS, type RangePreset, type ReportsSearch } from '@/lib/reports'
 
 export interface RouterContext {
@@ -187,7 +188,7 @@ const approvalsRoute = createRoute({
   component: ApprovalsPage,
 })
 
-const CATALOG_TABS: CatalogTab[] = ['products', 'price-books', 'guardrails', 'templates', 'tax']
+const CATALOG_TABS: CatalogTab[] = ['products', 'price-books', 'guardrails', 'templates', 'tax', 'knowledge']
 const catalogRoute = createRoute({
   getParentRoute: () => staffRoute,
   path: '/catalog',
@@ -305,6 +306,16 @@ const reportsRoute = createRoute({
   },
 })
 
+/** AI Collections inbox: Finance and admins only (the API enforces the same). */
+const collectionsRoute = createRoute({
+  getParentRoute: () => staffRoute,
+  path: '/collections',
+  beforeLoad: ({ context }) => {
+    if (!context.auth.hasRole(ROLES.Admin, ROLES.Finance)) throw redirect({ to: '/' })
+  },
+  component: CollectionsPage,
+})
+
 /** Hosted payment page behind a payment link (no login). */
 const payRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -375,6 +386,7 @@ const routeTree = rootRoute.addChildren([
       subscriptionsRoute,
       subscriptionRoute,
       reportsRoute,
+      collectionsRoute,
     ]),
   ]),
 ])

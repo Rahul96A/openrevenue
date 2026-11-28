@@ -19,6 +19,7 @@ internal sealed class DemoDataService(
     DemoCpqSeeder cpqSeeder,
     DemoContractSeeder contractSeeder,
     DemoBillingSeeder billingSeeder,
+    DemoAiSeeder aiSeeder,
     IOptions<SeedOptions> options,
     ILogger<DemoDataService> logger) : IDemoDataService
 {
@@ -33,6 +34,12 @@ internal sealed class DemoDataService(
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
         // Children first; FKs are RESTRICT except quote lines/approvals, which cascade with their quote.
+        // AI artefacts of the demo tenant (spend history in ai_usage is global and deliberately kept).
+        await db.CollectionDrafts.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
+        await db.AccountSignals.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
+        await db.AiConversations.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
+        await db.KnowledgeChunks.Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
+        await db.KnowledgeArticles.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
         await db.PaymentLinks.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
         await db.Payments.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
         await db.CreditNotes.IgnoreQueryFilters().Where(x => x.TenantId == tenantId).ExecuteDeleteAsync(cancellationToken);
@@ -62,7 +69,9 @@ internal sealed class DemoDataService(
         var (products, quotes) = await cpqSeeder.SeedAsync(staff, cancellationToken);
         var contracts = await contractSeeder.SeedAsync(cancellationToken);
         var billing = await billingSeeder.SeedAsync(cancellationToken);
+        await aiSeeder.SeedArticlesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
+        await aiSeeder.IndexAsync(cancellationToken); // embeddings after commit: a model hiccup never rolls back the reset
 
         summary = summary with { Products = products, Quotes = quotes, Contracts = contracts, Subscriptions = billing.Subscriptions, Invoices = billing.Invoices };
         logger.LogWarning("Demo data reset for tenant {TenantId}: {Summary}", tenantId, summary);

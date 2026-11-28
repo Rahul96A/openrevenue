@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { useNavigate } from '@tanstack/react-router'
-import { Building2, Handshake, Loader2, MessageSquareText, Search, User } from 'lucide-react'
-import { useGlobalSearch } from '@/api/generated/endpoints/search/search'
+import { Building2, Handshake, Loader2, MessageSquareText, Search, Sparkles, User } from 'lucide-react'
+import { useGlobalSearch, useSemanticNoteSearch } from '@/api/generated/endpoints/search/search'
 import type { SearchHit, SearchResultType } from '@/api/generated/model'
 import { useDebounced } from '@/lib/hooks'
 import { cn } from '@/lib/utils'
@@ -25,10 +25,30 @@ export function GlobalSearch() {
   const debounced = useDebounced(query.trim(), 200)
 
   const search = useGlobalSearch({ q: debounced, limit: 5 }, { query: { enabled: debounced.length >= 2, staleTime: 15_000 } })
-  const hits = useMemo(
-    () => ORDER.flatMap((type) => (search.data ?? []).filter((h) => h.type === type)),
-    [search.data],
+  // Longer, question-like queries also search notes by meaning (pgvector embeddings).
+  const semanticEnabled = debounced.split(/\s+/).filter(Boolean).length >= 3
+  const semantic = useSemanticNoteSearch({ q: debounced }, { query: { enabled: semanticEnabled, staleTime: 60_000, retry: false } })
+  const textHits = useMemo(() => ORDER.flatMap((type) => (search.data ?? []).filter((h) => h.type === type)), [search.data])
+  const semanticHits = useMemo<SearchHit[]>(
+    () =>
+      semanticEnabled
+        ? (semantic.data ?? [])
+            .filter((n) => !textHits.some((h) => h.id === n.activityId))
+            .slice(0, 4)
+            .map((n) => ({
+              type: 'Note' as SearchResultType,
+              id: `ai-${n.activityId}`,
+              title: n.title,
+              subtitle: [n.dealName ?? n.companyName, n.snippet].filter(Boolean).join(' · '),
+              targetType: (n.dealId ? 'Deal' : 'Company') as SearchResultType,
+              targetId: n.dealId ?? n.companyId ?? '',
+              rank: n.similarity,
+            }))
+            .filter((h) => h.targetId)
+        : [],
+    [semantic.data, semanticEnabled, textHits],
   )
+  const hits = useMemo(() => [...textHits, ...semanticHits], [textHits, semanticHits])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -108,11 +128,11 @@ export function GlobalSearch() {
           ) : search.isError ? (
             <p className="p-3 text-sm text-destructive">Search is unavailable right now.</p>
           ) : hits.length === 0 ? (
-            <p className="p-3 text-sm text-muted-foreground">No matches for “{debounced}”.</p>
+            <p className="p-3 text-sm text-muted-foreground">{semantic.isFetching ? 'Searching notes by meaning…' : `No matches for “${debounced}”.`}</p>
           ) : (
             <ul id={listId} role="listbox" aria-label="Search results">
               {ORDER.map((type) => {
-                const group = hits.filter((h) => h.type === type)
+                const group = textHits.filter((h) => h.type === type)
                 if (group.length === 0) return null
                 const Icon = TYPE_META[type].icon
                 return (
@@ -144,6 +164,36 @@ export function GlobalSearch() {
                   </li>
                 )
               })}
+              {semanticHits.length > 0 && (
+                <li role="presentation">
+                  <p className="flex items-center gap-1 px-2 pb-1 pt-2 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
+                    <Sparkles className="size-3 text-accent" aria-hidden /> Similar notes · AI
+                  </p>
+                  <ul role="presentation">
+                    {semanticHits.map((hit) => {
+                      const index = hits.indexOf(hit)
+                      return (
+                        <li
+                          key={hit.id}
+                          id={`${listId}-${index}`}
+                          role="option"
+                          aria-selected={index === active}
+                          onMouseDown={(e) => e.preventDefault()}
+                          onClick={() => openHit(hit)}
+                          onMouseEnter={() => setActive(index)}
+                          className={cn('flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm', index === active && 'bg-muted')}
+                        >
+                          <MessageSquareText className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+                          <span className="min-w-0">
+                            <span className="block truncate font-medium">{hit.title}</span>
+                            {hit.subtitle && <span className="block truncate text-xs text-muted-foreground">{hit.subtitle}</span>}
+                          </span>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </li>
+              )}
             </ul>
           )}
         </div>

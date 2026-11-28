@@ -2,6 +2,7 @@ using OpenRevenue.Api.Endpoints;
 using OpenRevenue.Api.Hosting;
 using OpenRevenue.Application;
 using OpenRevenue.Infrastructure;
+using OpenRevenue.Infrastructure.Ai;
 using OpenRevenue.Infrastructure.Jobs;
 using OpenRevenue.Infrastructure.Persistence;
 using Scalar.AspNetCore;
@@ -60,6 +61,7 @@ try
     app.MapPortalEndpoints();
     app.MapPublicPaymentEndpoints();
     app.MapReportEndpoints();
+    app.MapAiEndpoints();
     app.MapJobsDashboard();
 
     // Build-time OpenAPI generation boots the app without a database.
@@ -67,6 +69,7 @@ try
     {
         await app.Services.InitializeDatabaseAsync(app.Lifetime.ApplicationStopping);
         app.Services.ScheduleRecurringJobs();
+        app.Services.LogAiMode();
     }
 
     await app.RunAsync();

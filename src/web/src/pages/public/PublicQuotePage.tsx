@@ -6,6 +6,7 @@ import type { PublicQuoteDto, SignatureMethod } from '@/api/generated/model'
 import { ApiError, apiDownload } from '@/api/http'
 import { LogoMark } from '@/components/brand/Logo'
 import { SignaturePad } from '@/components/public/SignaturePad'
+import { FloatingChat } from '@/components/ai/FloatingChat'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogFooter } from '@/components/ui/dialog'
 import { Field, Textarea } from '@/components/ui/form'
@@ -62,7 +63,7 @@ function Shell({ accent, tenantName, children }: { accent?: string; tenantName?:
           <LogoMark className="size-5" /> Secured by OpenRevenue
         </span>
       </header>
-      <main className="mx-auto max-w-5xl px-4 pb-16 sm:px-6">{children}</main>
+      <main className="mx-auto max-w-5xl px-4 pb-28 sm:px-6">{children}</main>
     </div>
   )
 }
@@ -210,6 +211,15 @@ function QuoteView({ token, quote }: { token: string; quote: PublicQuoteDto }) {
           )}
         </aside>
       </div>
+      <FloatingChat
+        label="Questions? Ask us"
+        title="Quote assistant"
+        description={`Answers from this quote and ${quote.tenantName}'s published FAQ. Anything else goes to your account manager.`}
+        endpoint={`/api/public/quotes/${encodeURIComponent(token)}/chat`}
+        authenticated={false}
+        accentColor={quote.accentColor}
+        suggestions={['Is our data encrypted at rest?', 'What does the quote include?', 'Can we cancel at any time?', 'Can you do a better price?']}
+      />
     </Shell>
   )
 }

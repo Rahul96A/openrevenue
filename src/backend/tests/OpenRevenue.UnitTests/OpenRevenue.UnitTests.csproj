@@ -14,5 +14,6 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\OpenRevenue.Application\OpenRevenue.Application.csproj" />
+    <ProjectReference Include="..\..\src\OpenRevenue.Infrastructure\OpenRevenue.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

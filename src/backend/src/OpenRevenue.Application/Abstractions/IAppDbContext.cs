@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using OpenRevenue.Domain.Ai;
 using OpenRevenue.Domain.Billing;
 using OpenRevenue.Domain.Catalog;
 using OpenRevenue.Domain.Contracts;
@@ -35,6 +36,13 @@ public interface IAppDbContext
     DbSet<CreditNote> CreditNotes { get; }
     DbSet<Payment> Payments { get; }
     DbSet<PaymentLink> PaymentLinks { get; }
+    DbSet<AiUsage> AiUsages { get; }
+    DbSet<AiConversation> AiConversations { get; }
+    DbSet<AiMessage> AiMessages { get; }
+    DbSet<KnowledgeArticle> KnowledgeArticles { get; }
+    DbSet<KnowledgeChunk> KnowledgeChunks { get; }
+    DbSet<CollectionDraft> CollectionDrafts { get; }
+    DbSet<AccountSignal> AccountSignals { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

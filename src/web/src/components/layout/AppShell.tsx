@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { Link, Outlet } from '@tanstack/react-router'
-import { BadgeCheck, BarChart3, Building2, FileText, ScrollText, Handshake, Home, LogOut, Menu, Monitor, Moon, Package, Receipt, Repeat, Sparkles, Sun, Users, X, type LucideIcon } from 'lucide-react'
+import { BadgeCheck, BarChart3, Building2, Inbox, FileText, ScrollText, Handshake, Home, LogOut, Menu, Monitor, Moon, Package, Receipt, Repeat, Sparkles, Sun, Users, X, type LucideIcon } from 'lucide-react'
 import { useListPendingApprovals } from '@/api/generated/endpoints/quotes/quotes'
 import { useGetSystemInfo } from '@/api/generated/endpoints/system/system'
+import { useGetAiBudget } from '@/api/generated/endpoints/ai/ai'
+import { AssistantPanel, AssistantProvider, useAssistant } from '@/components/ai/AssistantPanel'
 import { Logo } from '@/components/brand/Logo'
 import { GlobalSearch } from '@/components/crm/GlobalSearch'
 import { Button } from '@/components/ui/button'
@@ -36,11 +38,20 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/subscriptions', label: 'Subscriptions', icon: Repeat, roles: STAFF },
   { to: '/invoices', label: 'Invoices', icon: Receipt, roles: STAFF },
   { to: '/reports', label: 'Reports', icon: BarChart3, roles: STAFF },
+  { to: '/collections', label: 'Collections', icon: Inbox, roles: [ROLES.Admin, ROLES.Finance] },
   { to: '/approvals', label: 'Approvals', icon: BadgeCheck, roles: [ROLES.Admin, ROLES.Finance], badge: 'approvals' },
   { to: '/catalog', label: 'Catalog', icon: Package, roles: STAFF },
 ]
 
 export function AppShell() {
+  return (
+    <AssistantProvider>
+      <AppShellInner />
+    </AssistantProvider>
+  )
+}
+
+function AppShellInner() {
   const { user, hasRole } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
   const items = NAV_ITEMS.filter((item) => !item.roles || hasRole(...item.roles))
@@ -105,13 +116,15 @@ export function AppShell() {
             <Menu />
           </Button>
           <div className="flex flex-1 items-center">{isStaff && <GlobalSearch />}</div>
-          <AiModeBadge />
+          {isStaff && <AskAiButton />}
+          {hasRole(ROLES.Admin) ? <AiSpendBadge /> : <AiModeBadge />}
           <ThemeToggle />
           <UserMenu />
         </header>
         <main id="main" className="flex-1 p-4 sm:p-6 lg:p-8">
           <Outlet />
         </main>
+        {isStaff && <AssistantPanel />}
       </div>
     </div>
   )
@@ -128,7 +141,36 @@ function ApprovalsCount() {
   )
 }
 
-/** Shows whether AI runs against Azure OpenAI or the zero-cost mock. Replaced by the spend badge in Phase 7. */
+function AskAiButton() {
+  const { open, show, close } = useAssistant()
+  return (
+    <Button variant={open ? 'secondary' : 'outline'} size="sm" onClick={() => (open ? close() : show('quote-copilot'))} aria-pressed={open}>
+      <Sparkles aria-hidden /> <span className="hidden sm:inline">Ask AI</span>
+    </Button>
+  )
+}
+
+/** Admins see AI spend against the hard total cap (refreshed every minute). */
+function AiSpendBadge() {
+  const { data } = useGetAiBudget({ query: { refetchInterval: 60_000 } })
+  if (!data) return null
+  const isMock = data.mode.toLowerCase() === 'mock'
+  const exhausted = data.spentTodayUsd >= data.dailyCapUsd || data.spentTotalUsd >= data.totalCapUsd
+  const money = (v: number) => '$' + v.toFixed(2)
+  return (
+    <Badge
+      className="hidden md:inline-flex"
+      tone={exhausted ? 'danger' : isMock ? 'neutral' : 'accent'}
+      title={(isMock ? 'Mock mode: no Azure OpenAI calls. ' : 'Model ' + data.chatModel + '. ') + 'Today ' + money(data.spentTodayUsd) + ' of ' + money(data.dailyCapUsd) + ' · ' + data.callsToday + ' calls (' + data.cacheHitsToday + ' cached)'}
+    >
+      <Sparkles className="size-3" aria-hidden />
+      AI spend: {money(data.spentTotalUsd)} / {money(data.totalCapUsd)}
+      {isMock && <span className="opacity-70">· mock</span>}
+    </Badge>
+  )
+}
+
+/** Shows whether AI runs against Azure OpenAI or the zero-cost mock (non-admin staff). */
 function AiModeBadge() {
   const { data } = useGetSystemInfo({ query: { staleTime: 5 * 60_000 } })
   if (!data) return null

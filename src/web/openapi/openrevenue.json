@@ -100,6 +100,114 @@
         }
       }
     },
+    "/api/search/semantic": {
+      "get": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "Meaning-based search over timeline notes and emails (pgvector)",
+        "operationId": "SemanticNoteSearch",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SemanticNoteDto"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/public/quotes/{token}/chat": {
+      "post": {
+        "tags": [
+          "Public quote"
+        ],
+        "summary": "Ask the Closing Agent about this quote (streams server-sent events)",
+        "operationId": "ChatWithClosingAgent",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Gone",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/auth/login": {
       "post": {
         "tags": [
@@ -2541,6 +2649,22 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "$ref": "#/components/schemas/SendQuoteRequest"
+                  }
+                ]
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -4747,10 +4871,729 @@
           }
         }
       }
+    },
+    "/api/ai/budget": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "AI spend today and in total against the hard caps",
+        "operationId": "GetAiBudget",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiBudgetStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai/chat/{agent}": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Chat with Quote Copilot (quote-copilot) or Data Q&A (data-qa); streams server-sent events",
+        "operationId": "ChatWithAgent",
+        "parameters": [
+          {
+            "name": "agent",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ai/conversations/latest": {
+      "get": {
+        "tags": [
+          "AI"
+        ],
+        "operationId": "GetLatestConversation",
+        "parameters": [
+          {
+            "name": "agent",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/AgentKind"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiConversationDto"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/ai/quote-proposals": {
+      "post": {
+        "tags": [
+          "AI"
+        ],
+        "summary": "Save a reviewed Quote Copilot proposal as a draft quote",
+        "operationId": "CreateQuoteFromProposal",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateDraftFromProposalRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/collections": {
+      "get": {
+        "tags": [
+          "Collections"
+        ],
+        "summary": "Collections inbox: AI-drafted dunning emails awaiting approval",
+        "operationId": "ListCollectionDrafts",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/CollectionDraftStatus"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CollectionDraftDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/collections/run": {
+      "post": {
+        "tags": [
+          "Collections"
+        ],
+        "summary": "Rank overdue invoices and draft reminders now (the daily job does this too)",
+        "operationId": "RunCollections",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionsRunSummary"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/collections/{id}/send": {
+      "post": {
+        "tags": [
+          "Collections"
+        ],
+        "summary": "Approve (optionally edited) and send a reminder",
+        "operationId": "SendCollectionDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollectionDraftInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionDraftDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/collections/{id}/dismiss": {
+      "post": {
+        "tags": [
+          "Collections"
+        ],
+        "operationId": "DismissCollectionDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollectionDraftDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/signals": {
+      "get": {
+        "tags": [
+          "Account signals"
+        ],
+        "summary": "Renewal & expansion signals with AI briefs",
+        "operationId": "ListAccountSignals",
+        "parameters": [
+          {
+            "name": "companyId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AccountSignalDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/signals/run": {
+      "post": {
+        "tags": [
+          "Account signals"
+        ],
+        "operationId": "RunRenewalSignals",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignalsRunSummary"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/signals/{id}/dismiss": {
+      "post": {
+        "tags": [
+          "Account signals"
+        ],
+        "operationId": "DismissAccountSignal",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/knowledge": {
+      "get": {
+        "tags": [
+          "Knowledge base"
+        ],
+        "summary": "FAQ and terms the Closing Agent may cite",
+        "operationId": "ListKnowledgeArticles",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/KnowledgeArticleDto"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Knowledge base"
+        ],
+        "operationId": "CreateKnowledgeArticle",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeArticleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeArticleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/knowledge/{id}": {
+      "put": {
+        "tags": [
+          "Knowledge base"
+        ],
+        "operationId": "UpdateKnowledgeArticle",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/KnowledgeArticleInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnowledgeArticleDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/knowledge/reindex": {
+      "post": {
+        "tags": [
+          "Knowledge base"
+        ],
+        "summary": "Embed new or changed articles and notes",
+        "operationId": "ReindexKnowledge",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "integer",
+                  "format": "int32"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/chat": {
+      "post": {
+        "tags": [
+          "Portal"
+        ],
+        "summary": "Billing Agent chat (streams server-sent events)",
+        "operationId": "ChatWithBillingAgent",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/portal/chat/latest": {
+      "get": {
+        "tags": [
+          "Portal"
+        ],
+        "operationId": "GetPortalChat",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiConversationDto"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "No Content"
+          }
+        }
+      }
+    },
+    "/api/portal/invoices/{id}/email": {
+      "post": {
+        "tags": [
+          "Portal"
+        ],
+        "summary": "Email an invoice link to the signed-in customer",
+        "operationId": "EmailPortalInvoice",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
     "schemas": {
+      "AccountSignalDto": {
+        "required": [
+          "id",
+          "companyId",
+          "companyName",
+          "contractId",
+          "ownerName",
+          "kinds",
+          "brief",
+          "nextAction",
+          "score",
+          "generatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyName": {
+            "type": "string"
+          },
+          "contractId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "ownerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "brief": {
+            "type": "string"
+          },
+          "nextAction": {
+            "type": "string"
+          },
+          "score": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "generatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ActivityDto": {
         "required": [
           "id",
@@ -4949,6 +5792,30 @@
           "AiAction"
         ]
       },
+      "AgentAttachment": {
+        "required": [
+          "kind",
+          "payload"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "payload": { }
+        }
+      },
+      "AgentKind": {
+        "enum": [
+          "QuoteCopilot",
+          "ClosingAgent",
+          "BillingAgent",
+          "Collections",
+          "RenewalSignals",
+          "DataQa",
+          "Embeddings"
+        ]
+      },
       "AgingBucketDto": {
         "required": [
           "label",
@@ -4988,6 +5855,120 @@
           "count": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "AiBudgetStatus": {
+        "required": [
+          "mode",
+          "chatModel",
+          "spentTodayUsd",
+          "spentTotalUsd",
+          "dailyCapUsd",
+          "totalCapUsd",
+          "callsToday",
+          "cacheHitsToday"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string"
+          },
+          "chatModel": {
+            "type": "string"
+          },
+          "spentTodayUsd": {
+            "type": "number",
+            "format": "double"
+          },
+          "spentTotalUsd": {
+            "type": "number",
+            "format": "double"
+          },
+          "dailyCapUsd": {
+            "type": "number",
+            "format": "double"
+          },
+          "totalCapUsd": {
+            "type": "number",
+            "format": "double"
+          },
+          "callsToday": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cacheHitsToday": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isExhausted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AiConversationDto": {
+        "required": [
+          "id",
+          "agent",
+          "title",
+          "messages"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "agent": {
+            "$ref": "#/components/schemas/AgentKind"
+          },
+          "title": {
+            "type": "string"
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AiMessageDto"
+            }
+          }
+        }
+      },
+      "AiMessageDto": {
+        "required": [
+          "id",
+          "role",
+          "content",
+          "tools",
+          "attachments",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "role": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string"
+          },
+          "tools": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ToolCallRecord"
+            }
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentAttachment"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -5159,6 +6140,186 @@
           "newQuantity": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "ChatRequest": {
+        "required": [
+          "message",
+          "conversationId",
+          "dealId"
+        ],
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string"
+          },
+          "conversationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "dealId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "CollectionDraftDto": {
+        "required": [
+          "id",
+          "invoiceId",
+          "invoiceNumber",
+          "companyId",
+          "companyName",
+          "toEmail",
+          "toName",
+          "subject",
+          "body",
+          "tone",
+          "daysOverdue",
+          "amountDue",
+          "currency",
+          "riskFactor",
+          "priorityScore",
+          "reasoning",
+          "status",
+          "editedByReviewer",
+          "reviewedByName",
+          "reviewedAt",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invoiceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invoiceNumber": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "companyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "companyName": {
+            "type": "string"
+          },
+          "toEmail": {
+            "type": "string"
+          },
+          "toName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subject": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "tone": {
+            "$ref": "#/components/schemas/DunningTone"
+          },
+          "daysOverdue": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "amountDue": {
+            "type": "number",
+            "format": "double"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "riskFactor": {
+            "type": "number",
+            "format": "double"
+          },
+          "priorityScore": {
+            "type": "number",
+            "format": "double"
+          },
+          "reasoning": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CollectionDraftStatus"
+          },
+          "editedByReviewer": {
+            "type": "boolean"
+          },
+          "reviewedByName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reviewedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CollectionDraftInput": {
+        "required": [
+          "subject",
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          }
+        }
+      },
+      "CollectionDraftStatus": {
+        "enum": [
+          "Pending",
+          "Sent",
+          "Dismissed"
+        ]
+      },
+      "CollectionsRunSummary": {
+        "required": [
+          "ranked",
+          "drafted",
+          "budgetReached"
+        ],
+        "type": "object",
+        "properties": {
+          "ranked": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "drafted": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "budgetReached": {
+            "type": "boolean"
           }
         }
       },
@@ -5871,6 +7032,59 @@
           }
         }
       },
+      "CreateDraftFromProposalRequest": {
+        "required": [
+          "dealId",
+          "priceBookId",
+          "title",
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "dealId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "priceBookId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreateDraftLine"
+            }
+          }
+        }
+      },
+      "CreateDraftLine": {
+        "required": [
+          "productId",
+          "quantity",
+          "discountPercent"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "discountPercent": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "CreateQuoteRequest": {
         "required": [
           "dealId",
@@ -6452,6 +7666,13 @@
           }
         }
       },
+      "DunningTone": {
+        "enum": [
+          "Friendly",
+          "Firm",
+          "Final"
+        ]
+      },
       "FieldChangeDto": {
         "required": [
           "field",
@@ -6884,6 +8105,57 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "KnowledgeArticleDto": {
+        "required": [
+          "id",
+          "title",
+          "body",
+          "category",
+          "isPublished"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "isPublished": {
+            "type": "boolean"
+          }
+        }
+      },
+      "KnowledgeArticleInput": {
+        "required": [
+          "title",
+          "body",
+          "category",
+          "isPublished"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "category": {
+            "type": "string"
+          },
+          "isPublished": {
+            "type": "boolean"
           }
         }
       },
@@ -9643,6 +10915,75 @@
           "Note"
         ]
       },
+      "SemanticNoteDto": {
+        "required": [
+          "activityId",
+          "title",
+          "snippet",
+          "similarity",
+          "companyId",
+          "companyName",
+          "dealId",
+          "dealName"
+        ],
+        "type": "object",
+        "properties": {
+          "activityId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "snippet": {
+            "type": "string"
+          },
+          "similarity": {
+            "type": "number",
+            "format": "double"
+          },
+          "companyId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "companyName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dealId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "dealName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SendQuoteRequest": {
+        "required": [
+          "coverNote"
+        ],
+        "type": "object",
+        "properties": {
+          "coverNote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "SetTaskCompletionRequest": {
         "required": [
           "completed"
@@ -9650,6 +10991,27 @@
         "type": "object",
         "properties": {
           "completed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SignalsRunSummary": {
+        "required": [
+          "accounts",
+          "briefed",
+          "budgetReached"
+        ],
+        "type": "object",
+        "properties": {
+          "accounts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "briefed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "budgetReached": {
             "type": "boolean"
           }
         }
@@ -10227,6 +11589,37 @@
           }
         }
       },
+      "ToolCallRecord": {
+        "required": [
+          "name",
+          "label",
+          "status",
+          "summary",
+          "durationMs"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "summary": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "durationMs": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
       "TopCustomerDto": {
         "required": [
           "companyId",
@@ -10441,6 +11834,12 @@
       "name": "Admin"
     },
     {
+      "name": "Search"
+    },
+    {
+      "name": "Public quote"
+    },
+    {
       "name": "Auth"
     },
     {
@@ -10459,9 +11858,6 @@
       "name": "Activities"
     },
     {
-      "name": "Search"
-    },
-    {
       "name": "Team"
     },
     {
@@ -10472,9 +11868,6 @@
     },
     {
       "name": "Quotes"
-    },
-    {
-      "name": "Public quote"
     },
     {
       "name": "Contracts"
@@ -10496,6 +11889,18 @@
     },
     {
       "name": "Reports"
+    },
+    {
+      "name": "AI"
+    },
+    {
+      "name": "Collections"
+    },
+    {
+      "name": "Account signals"
+    },
+    {
+      "name": "Knowledge base"
     }
   ]
 }

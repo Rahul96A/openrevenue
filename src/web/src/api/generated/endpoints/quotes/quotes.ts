@@ -36,6 +36,7 @@ import type {
   QuoteDetailDto,
   QuoteDiffDto,
   QuotePreviewDto,
+  SendQuoteRequest,
   UpdateQuoteRequest
 } from '../../model';
 
@@ -778,14 +779,15 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 /**
  * @summary Email the quote link to the recipient (creates the public link)
  */
-export const sendQuote = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<QuoteDetailDto> => {
+export const sendQuote = async (id: string,
+    nullSendQuoteRequest?: null | SendQuoteRequest, options?: Parameters<typeof apiFetch>[1]): Promise<QuoteDetailDto> => {
 
   return apiFetch<QuoteDetailDto>(getSendQuoteUrl(id),
   {
     ...options,
-    method: 'POST'
-
-
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(nullSendQuoteRequest)
   }
 );}
 
@@ -810,9 +812,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendQuote>>, SendQuoteMutationVariables> = (props) => {
-          const {id} = props ?? {};
+          const {id,data} = props ?? {};
 
-          return  sendQuote(id,requestOptions)
+          return  sendQuote(id,data,requestOptions)
         }
 
 
@@ -823,9 +825,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type SendQuoteMutationResult = NonNullable<Awaited<ReturnType<typeof sendQuote>>>
-
+    export type SendQuoteMutationBody = null | SendQuoteRequest | undefined
     export type SendQuoteMutationError = ProblemDetails
-    export type SendQuoteMutationVariables = {id: string}
+    export type SendQuoteMutationVariables = {id: string;data?: null | SendQuoteRequest}
 
     /** @summary Email the quote link to the recipient (creates the public link) */
 export const useSendQuote = <TError = ProblemDetails,
