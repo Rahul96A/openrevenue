@@ -18,7 +18,7 @@ public sealed record SearchHit(
     Guid TargetId,
     double Rank);
 
-/// <summary>Postgres full-text search across CRM records in the current tenant.</summary>
+/// <summary>Full-text (Postgres) or LIKE-based (SQL Server) search across CRM records in the current tenant.</summary>
 public interface ISearchService
 {
     Task<IReadOnlyList<SearchHit>> SearchAsync(string query, int perTypeLimit, CancellationToken cancellationToken);

@@ -67,6 +67,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
     public DbSet<AccountSignal> AccountSignals => Set<AccountSignal>();
     public DbSet<Domain.Integrations.WebhookEndpoint> WebhookEndpoints => Set<Domain.Integrations.WebhookEndpoint>();
     public DbSet<Domain.Integrations.WebhookDelivery> WebhookDeliveries => Set<Domain.Integrations.WebhookDelivery>();
+    public DbSet<Domain.Integrations.OutboxEmail> OutboxEmails => Set<Domain.Integrations.OutboxEmail>();
     public DbSet<Configurations.NumberSequence> NumberSequences => Set<Configurations.NumberSequence>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -103,6 +104,11 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options, ITenant
             {
                 ApplySoftDeleteFilterMethod.MakeGenericMethod(clrType).Invoke(this, [builder]);
             }
+        }
+
+        if (Database.IsSqlServer())
+        {
+            SqlServerModelAdjustments.Apply(builder);
         }
     }
 

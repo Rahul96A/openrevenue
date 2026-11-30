@@ -1,5 +1,6 @@
 // OpenRevenue — the only paid Azure resource: one Azure OpenAI account with a mini chat deployment and a small
 // embeddings deployment, plus a resource-group budget alert. Everything else runs locally with docker compose.
+// (hosted.bicep reuses this template as a module and adds free-tier hosting around it.)
 //
 //   az group create -n rg-openrevenue -l swedencentral
 //   az deployment group create -g rg-openrevenue -f infra/main.bicep -p budgetEmail=you@example.com
@@ -20,6 +21,10 @@ param chatModelVersion string = '2024-07-18'
 @description('Embeddings model; OpenRevenue stores 1536-dimension vectors.')
 param embeddingModelName string = 'text-embedding-3-small'
 param embeddingModelVersion string = '1'
+
+@description('Embeddings deployment type. Many regions now offer text-embedding-3-small only as GlobalStandard.')
+@allowed(['GlobalStandard', 'DataZoneStandard', 'Standard'])
+param embeddingSkuName string = 'GlobalStandard'
 
 @description('Deployment capacity in thousands of tokens per minute. Small values cap burst spend too.')
 @minValue(1)
@@ -61,7 +66,7 @@ resource chat 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' = {
 resource embeddings 'Microsoft.CognitiveServices/accounts/deployments@2024-10-01' = {
   parent: account
   name: 'embeddings'
-  sku: { name: 'Standard', capacity: embeddingCapacityK }
+  sku: { name: embeddingSkuName, capacity: embeddingCapacityK }
   properties: {
     model: { format: 'OpenAI', name: embeddingModelName, version: embeddingModelVersion }
   }

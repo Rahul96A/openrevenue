@@ -70,11 +70,22 @@ internal sealed class SequenceGenerator(AppDbContext db, ITenantContext tenantCo
     public async Task<long> NextAsync(string name, long start, CancellationToken cancellationToken)
     {
         var tenantId = tenantContext.TenantId ?? throw new InvalidOperationException("No tenant in context for sequence generation.");
-        var values = await db.Database.SqlQuery<long>($"""
-            INSERT INTO number_sequences (tenant_id, name, next_value) VALUES ({tenantId}, {name}, {start + 1})
-            ON CONFLICT (tenant_id, name) DO UPDATE SET next_value = number_sequences.next_value + 1
-            RETURNING next_value - 1 AS "Value"
-            """).ToListAsync(cancellationToken);
+        var query = db.Database.IsSqlServer()
+            // HOLDLOCK makes the MERGE's existence check and write atomic under concurrent callers.
+            ? db.Database.SqlQuery<long>($"""
+                MERGE number_sequences WITH (HOLDLOCK) AS t
+                USING (SELECT {tenantId} AS tenant_id, {name} AS name) AS s
+                ON t.tenant_id = s.tenant_id AND t.name = s.name
+                WHEN MATCHED THEN UPDATE SET next_value = t.next_value + 1
+                WHEN NOT MATCHED THEN INSERT (tenant_id, name, next_value) VALUES (s.tenant_id, s.name, {start + 1})
+                OUTPUT inserted.next_value - 1 AS [Value];
+                """)
+            : db.Database.SqlQuery<long>($"""
+                INSERT INTO number_sequences (tenant_id, name, next_value) VALUES ({tenantId}, {name}, {start + 1})
+                ON CONFLICT (tenant_id, name) DO UPDATE SET next_value = number_sequences.next_value + 1
+                RETURNING next_value - 1 AS "Value"
+                """);
+        var values = await query.ToListAsync(cancellationToken);
         return values[0];
     }
 }

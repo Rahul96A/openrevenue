@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.Extensions.Options;
 using ModelContextProtocol.Server;
 using OpenRevenue.Application.Abstractions;
 using OpenRevenue.Application.Common.Messaging;
@@ -8,6 +9,7 @@ using OpenRevenue.Application.Features.Crm;
 using OpenRevenue.Application.Features.Integrations;
 using OpenRevenue.Domain.Crm;
 using OpenRevenue.Domain.Identity;
+using OpenRevenue.Infrastructure.Outbound;
 
 namespace OpenRevenue.Api.Endpoints;
 
@@ -50,6 +52,16 @@ public static class IntegrationEndpoints
         webhooks.MapGet("/deliveries", async Task<Ok<IReadOnlyList<WebhookDeliveryDto>>> (Guid? endpointId, ISender s, CancellationToken ct) =>
                 TypedResults.Ok(await s.SendAsync(new ListWebhookDeliveriesQuery(endpointId), ct)))
             .WithName("ListWebhookDeliveries");
+
+        // Captured emails (Email:Delivery=Outbox, the hosted demo). Staff can open the links in them, including portal
+        // sign-in links, so the outbox is a demo convenience — use SMTP delivery for anything real.
+        var outbox = app.MapGroup("/api/outbox").WithTags("Outbox").RequireAuthorization(Policies.Staff);
+        outbox.MapGet("/", async Task<Ok<OutboxListDto>> (ISender s, IOptions<EmailOptions> email, CancellationToken ct) =>
+                TypedResults.Ok(new OutboxListDto(email.Value.Delivery == EmailDelivery.Outbox, await s.SendAsync(new ListOutboxEmailsQuery(), ct))))
+            .WithName("ListOutboxEmails").WithSummary("Latest captured emails of this tenant (empty unless Email:Delivery=Outbox)");
+        outbox.MapGet("/{id:guid}", async Task<Ok<OutboxEmailDto>> (Guid id, ISender s, CancellationToken ct) =>
+                TypedResults.Ok(await s.SendAsync(new GetOutboxEmailQuery(id), ct)))
+            .WithName("GetOutboxEmail").ProducesProblem(404);
 
         app.MapPost("/api/admin/jobs/webhooks/run", async Task<Ok<WebhookRunSummary>> (ISender s, CancellationToken ct) => TypedResults.Ok(await s.SendAsync(new DeliverWebhooksCommand(), ct)))
             .RequireAuthorization(Policies.Admin).WithTags("Admin").WithName("DeliverWebhooks").WithSummary("Deliver due webhook events now (the job runs every minute)");
@@ -114,3 +126,6 @@ public sealed class OpenRevenueMcpTools
         await db.SaveChangesAsync(ct);
     }
 }
+
+/// <param name="Enabled">True when emails are captured here instead of being sent (Email:Delivery=Outbox).</param>
+public sealed record OutboxListDto(bool Enabled, IReadOnlyList<OutboxEmailSummaryDto> Emails);

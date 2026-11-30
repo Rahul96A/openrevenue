@@ -38,6 +38,22 @@ jobs:
           name: backend-test-results
           path: src/backend/**/TestResults/*.trx
 
+  backend-sqlserver:
+    name: Backend integration tests on SQL Server 2025 (Azure SQL engine)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: src/backend
+    env:
+      OPENREVENUE_TEST_DB: SqlServer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - name: Test (Testcontainers starts mcr.microsoft.com/mssql/server:2025-latest)
+        run: dotnet test tests/OpenRevenue.Api.Tests -c Release
+
   web:
     name: Web (lint + typecheck + build)
     runs-on: ubuntu-latest

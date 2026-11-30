@@ -45,6 +45,7 @@ public interface IAppDbContext
     DbSet<AccountSignal> AccountSignals { get; }
     DbSet<Domain.Integrations.WebhookEndpoint> WebhookEndpoints { get; }
     DbSet<Domain.Integrations.WebhookDelivery> WebhookDeliveries { get; }
+    DbSet<Domain.Integrations.OutboxEmail> OutboxEmails { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

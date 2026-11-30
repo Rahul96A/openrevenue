@@ -24,3 +24,6 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Azure hosted deployment (generated secrets, never commit)
+infra/.hosted.local.json

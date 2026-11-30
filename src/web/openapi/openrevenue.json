@@ -5849,6 +5849,68 @@
           }
         }
       }
+    },
+    "/api/outbox": {
+      "get": {
+        "tags": [
+          "Outbox"
+        ],
+        "summary": "Latest captured emails of this tenant (empty unless Email:Delivery=Outbox)",
+        "operationId": "ListOutboxEmails",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutboxListDto"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/outbox/{id}": {
+      "get": {
+        "tags": [
+          "Outbox"
+        ],
+        "operationId": "GetOutboxEmail",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutboxEmailDto"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -8636,6 +8698,96 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "OutboxEmailDto": {
+        "required": [
+          "id",
+          "toEmail",
+          "toName",
+          "subject",
+          "htmlBody",
+          "textBody",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "toEmail": {
+            "type": "string"
+          },
+          "toName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subject": {
+            "type": "string"
+          },
+          "htmlBody": {
+            "type": "string"
+          },
+          "textBody": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OutboxEmailSummaryDto": {
+        "required": [
+          "id",
+          "toEmail",
+          "toName",
+          "subject",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "toEmail": {
+            "type": "string"
+          },
+          "toName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subject": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "OutboxListDto": {
+        "required": [
+          "enabled",
+          "emails"
+        ],
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "emails": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutboxEmailSummaryDto"
+            }
           }
         }
       },
@@ -11819,7 +11971,8 @@
           "name",
           "version",
           "environment",
-          "aiMode"
+          "aiMode",
+          "emailOutbox"
         ],
         "type": "object",
         "properties": {
@@ -11834,6 +11987,9 @@
           },
           "aiMode": {
             "type": "string"
+          },
+          "emailOutbox": {
+            "type": "boolean"
           }
         }
       },
@@ -12468,6 +12624,9 @@
     },
     {
       "name": "Integrations"
+    },
+    {
+      "name": "Outbox"
     }
   ]
 }

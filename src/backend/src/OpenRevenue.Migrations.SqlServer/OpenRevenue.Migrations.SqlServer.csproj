@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- EF Core migrations for Database:Provider=SqlServer (Azure SQL Database free offer, SQL Server 2025).
+       The Postgres migrations stay in OpenRevenue.Infrastructure. -->
+  <ItemGroup>
+    <ProjectReference Include="..\OpenRevenue.Infrastructure\OpenRevenue.Infrastructure.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+  </ItemGroup>
+</Project>

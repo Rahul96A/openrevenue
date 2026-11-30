@@ -7,6 +7,7 @@ COPY Directory.Build.props Directory.Packages.props OpenRevenue.slnx ./
 COPY src/OpenRevenue.Domain/OpenRevenue.Domain.csproj src/OpenRevenue.Domain/
 COPY src/OpenRevenue.Application/OpenRevenue.Application.csproj src/OpenRevenue.Application/
 COPY src/OpenRevenue.Infrastructure/OpenRevenue.Infrastructure.csproj src/OpenRevenue.Infrastructure/
+COPY src/OpenRevenue.Migrations.SqlServer/OpenRevenue.Migrations.SqlServer.csproj src/OpenRevenue.Migrations.SqlServer/
 COPY src/OpenRevenue.Api/OpenRevenue.Api.csproj src/OpenRevenue.Api/
 RUN dotnet restore src/OpenRevenue.Api/OpenRevenue.Api.csproj
 
@@ -15,7 +16,7 @@ RUN dotnet publish src/OpenRevenue.Api/OpenRevenue.Api.csproj -c Release -o /app
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
-# wget for the healthcheck; ICU for culture-aware formatting; GSSAPI for Npgsql; fonts for QuestPDF quote/invoice PDFs.
+# wget for the healthcheck; ICU for culture-aware formatting; GSSAPI for Npgsql/SqlClient; fonts for QuestPDF quote/invoice PDFs.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends wget libicu-dev libgssapi-krb5-2 fontconfig fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*

@@ -32,6 +32,7 @@ import { INVOICE_STATUSES, SUBSCRIPTION_STATUSES } from '@/lib/billing'
 import { ReportsPage } from '@/pages/reports/ReportsPage'
 import { CollectionsPage } from '@/pages/ai/CollectionsPage'
 import { IntegrationsPage } from '@/pages/IntegrationsPage'
+import { OutboxPage } from '@/pages/OutboxPage'
 import { RANGE_PRESETS, type RangePreset, type ReportsSearch } from '@/lib/reports'
 
 export interface RouterContext {
@@ -323,6 +324,13 @@ const integrationsRoute = createRoute({
   component: IntegrationsPage,
 })
 
+/** Captured emails when the server runs with Email:Delivery=Outbox (hosted demo). */
+const outboxRoute = createRoute({
+  getParentRoute: () => staffRoute,
+  path: '/outbox',
+  component: OutboxPage,
+})
+
 /** Hosted payment page behind a payment link (no login). */
 const payRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -395,6 +403,7 @@ const routeTree = rootRoute.addChildren([
       reportsRoute,
       collectionsRoute,
       integrationsRoute,
+      outboxRoute,
     ]),
   ]),
 ])

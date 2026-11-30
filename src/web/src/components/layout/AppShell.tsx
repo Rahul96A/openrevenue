@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, Outlet } from '@tanstack/react-router'
-import { BadgeCheck, BarChart3, Building2, Inbox, Plug, FileText, ScrollText, Handshake, Home, LogOut, Menu, Monitor, Moon, Package, Receipt, Repeat, Sparkles, Sun, Users, X, type LucideIcon } from 'lucide-react'
+import { BadgeCheck, BarChart3, Building2, Inbox, Mail, Plug, FileText, ScrollText, Handshake, Home, LogOut, Menu, Monitor, Moon, Package, Receipt, Repeat, Sparkles, Sun, Users, X, type LucideIcon } from 'lucide-react'
 import { useListPendingApprovals } from '@/api/generated/endpoints/quotes/quotes'
 import { useGetSystemInfo } from '@/api/generated/endpoints/system/system'
 import { useGetAiBudget } from '@/api/generated/endpoints/ai/ai'
@@ -23,6 +23,8 @@ interface NavItem {
   roles?: string[]
   /** Shows a live count badge (approvals inbox). */
   badge?: 'approvals'
+  /** Only shown when the server captures emails in the Outbox (hosted demo). */
+  outboxOnly?: boolean
 }
 
 const STAFF = [ROLES.Admin, ROLES.SalesRep, ROLES.Finance]
@@ -42,6 +44,7 @@ const NAV_ITEMS: NavItem[] = [
   { to: '/approvals', label: 'Approvals', icon: BadgeCheck, roles: [ROLES.Admin, ROLES.Finance], badge: 'approvals' },
   { to: '/catalog', label: 'Catalog', icon: Package, roles: STAFF },
   { to: '/integrations', label: 'Integrations', icon: Plug, roles: STAFF },
+  { to: '/outbox', label: 'Outbox', icon: Mail, roles: STAFF, outboxOnly: true },
 ]
 
 export function AppShell() {
@@ -55,7 +58,8 @@ export function AppShell() {
 function AppShellInner() {
   const { user, hasRole } = useAuth()
   const [mobileOpen, setMobileOpen] = useState(false)
-  const items = NAV_ITEMS.filter((item) => !item.roles || hasRole(...item.roles))
+  const { data: system } = useGetSystemInfo({ query: { staleTime: 5 * 60_000 } })
+  const items = NAV_ITEMS.filter((item) => (!item.roles || hasRole(...item.roles)) && (!item.outboxOnly || system?.emailOutbox))
   const isStaff = hasRole(...STAFF)
   useRealtimeUpdates({ audience: 'staff' })
 

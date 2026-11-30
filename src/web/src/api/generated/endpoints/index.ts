@@ -13,6 +13,7 @@ export * from './deals/deals';
 export * from './integrations/integrations';
 export * from './invoices/invoices';
 export * from './knowledge-base/knowledge-base';
+export * from './outbox/outbox';
 export * from './portal/portal';
 export * from './public-payment/public-payment';
 export * from './public-quote/public-quote';

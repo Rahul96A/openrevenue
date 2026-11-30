@@ -1,6 +1,7 @@
 using Hangfire;
 using Hangfire.Dashboard;
 using Hangfire.PostgreSql;
+using Hangfire.SqlServer;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.EntityFrameworkCore;
@@ -42,6 +43,9 @@ public sealed class JobsOptions
 
     /// <summary>Cron (UTC) for embedding new timeline notes and changed knowledge articles.</summary>
     public string KnowledgeIndexCron { get; set; } = "*/30 * * * *";
+
+    /// <summary>How often Hangfire polls its queue on SQL Server (Azure SQL serverless bills every query as active time).</summary>
+    public int SqlServerPollSeconds { get; set; } = 30;
 }
 
 /// <summary>Runs an Application request once per tenant, each in its own scope and tenant context.</summary>
@@ -140,15 +144,33 @@ public static class BackgroundJobsSetup
             return services;
         }
 
-        var connectionString = configuration.GetConnectionString(DependencyInjection.ConnectionStringName)
-                               ?? throw new InvalidOperationException("Background jobs need the Postgres connection string.");
-        services.AddHangfire(config => config
-            .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
-            .UseSimpleAssemblyNameTypeSerializer()
-            .UseRecommendedSerializerSettings()
-            .UsePostgreSqlStorage(
-                bootstrap => bootstrap.UseNpgsqlConnection(connectionString),
-                new PostgreSqlStorageOptions { SchemaName = "hangfire", PrepareSchemaIfNecessary = true }));
+        var provider = DatabaseSetup.GetProvider(configuration);
+        var connectionString = DatabaseSetup.GetConnectionString(configuration, provider);
+        services.AddHangfire(config =>
+        {
+            config
+                .SetDataCompatibilityLevel(CompatibilityLevel.Version_180)
+                .UseSimpleAssemblyNameTypeSerializer()
+                .UseRecommendedSerializerSettings();
+            if (provider == DatabaseProvider.SqlServer)
+            {
+                config.UseSqlServerStorage(connectionString, new SqlServerStorageOptions
+                {
+                    SchemaName = "hangfire",
+                    PrepareSchemaIfNecessary = true,
+                    // Poll gently: on Azure SQL serverless every query keeps the database awake (and uses free vCore-seconds).
+                    QueuePollInterval = TimeSpan.FromSeconds(options.SqlServerPollSeconds),
+                    JobExpirationCheckInterval = TimeSpan.FromHours(1),
+                    CountersAggregateInterval = TimeSpan.FromMinutes(15),
+                });
+            }
+            else
+            {
+                config.UsePostgreSqlStorage(
+                    bootstrap => bootstrap.UseNpgsqlConnection(connectionString),
+                    new PostgreSqlStorageOptions { SchemaName = "hangfire", PrepareSchemaIfNecessary = true });
+            }
+        });
         services.AddHangfireServer(server => server.WorkerCount = 2);
         return services;
     }

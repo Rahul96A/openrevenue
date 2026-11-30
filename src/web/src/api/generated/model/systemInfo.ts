@@ -11,4 +11,5 @@ export interface SystemInfo {
   version: string;
   environment: string;
   aiMode: string;
+  emailOutbox: boolean;
 }

@@ -7,6 +7,8 @@ using Microsoft.Extensions.Options;
 using OpenAI;
 using OpenRevenue.Application.Abstractions;
 
+using OpenRevenue.Infrastructure.Persistence;
+
 namespace OpenRevenue.Infrastructure.Ai;
 
 public static class AiSetup
@@ -31,7 +33,11 @@ public static class AiSetup
 
         services.AddSingleton<AiSpendLedger>();
         services.AddSingleton<IAiBudget>(sp => sp.GetRequiredService<AiSpendLedger>());
-        services.AddScoped<IVectorStore, PgVectorStore>();
+        services.AddScoped<PgVectorStore>();
+        services.AddScoped<SqlServerVectorStore>();
+        services.AddScoped<IVectorStore>(sp => DatabaseSetup.GetProvider(sp.GetRequiredService<IConfiguration>()) == DatabaseProvider.SqlServer
+            ? sp.GetRequiredService<SqlServerVectorStore>()
+            : sp.GetRequiredService<PgVectorStore>());
 
         services.AddSingleton<OpenAIClient>(sp =>
         {

@@ -2,7 +2,6 @@ using System.Security.Cryptography;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -25,8 +24,6 @@ namespace OpenRevenue.Infrastructure;
 
 public static class DependencyInjection
 {
-    public const string ConnectionStringName = "Postgres";
-
     public static IServiceCollection AddInfrastructure(
         this IServiceCollection services,
         IConfiguration configuration,
@@ -39,15 +36,14 @@ public static class DependencyInjection
         services.AddScoped<AuditingInterceptor>();
         services.AddDbContext<AppDbContext>((sp, options) =>
         {
-            var connectionString = sp.GetRequiredService<IConfiguration>().GetConnectionString(ConnectionStringName)
-                                   ?? throw new InvalidOperationException(
-                                       $"Connection string '{ConnectionStringName}' is not configured.");
-            ConfigureNpgsql(options, connectionString);
+            var config = sp.GetRequiredService<IConfiguration>();
+            var provider = DatabaseSetup.GetProvider(config);
+            DatabaseSetup.Configure(options, provider, DatabaseSetup.GetConnectionString(config, provider));
             options.AddInterceptors(sp.GetRequiredService<AuditingInterceptor>());
         });
         services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
 
-        // Data Protection keys live in Postgres so Identity tokens stay valid across container rebuilds.
+        // Data Protection keys live in the database so Identity tokens stay valid across container rebuilds.
         var dataProtection = services.AddDataProtection().SetApplicationName("OpenRevenue");
         if (!BuildTimeTooling.IsActive)
         {
@@ -104,7 +100,12 @@ public static class DependencyInjection
         // Outbound: email, numbering, links, documents
         services.AddOptions<SmtpOptions>().Bind(configuration.GetSection(SmtpOptions.SectionName));
         services.AddOptions<AppOptions>().Bind(configuration.GetSection(AppOptions.SectionName));
-        services.AddSingleton<IEmailSender, SmtpEmailSender>();
+        services.AddOptions<EmailOptions>().Bind(configuration.GetSection(EmailOptions.SectionName));
+        services.AddSingleton<SmtpEmailSender>();
+        services.AddScoped<OutboxEmailSender>();
+        services.AddScoped<IEmailSender>(sp => sp.GetRequiredService<IOptions<EmailOptions>>().Value.Delivery == EmailDelivery.Outbox
+            ? sp.GetRequiredService<OutboxEmailSender>()
+            : sp.GetRequiredService<SmtpEmailSender>());
         services.AddSingleton<IAppUrls, AppUrls>();
         services.AddSingleton<IQuotePdfRenderer, Documents.QuestQuotePdfRenderer>();
         services.AddSingleton<IInvoicePdfRenderer, Documents.QuestInvoicePdfRenderer>();
@@ -145,20 +146,12 @@ public static class DependencyInjection
 
         // CRM read services
         services.AddScoped<IUserDirectory, UserDirectory>();
-        services.AddScoped<ISearchService, Search.SearchService>();
+        services.AddScoped<Search.PostgresSearchService>();
+        services.AddScoped<Search.SqlServerSearchService>();
+        services.AddScoped<ISearchService>(sp => DatabaseSetup.GetProvider(sp.GetRequiredService<IConfiguration>()) == DatabaseProvider.SqlServer
+            ? sp.GetRequiredService<Search.SqlServerSearchService>()
+            : sp.GetRequiredService<Search.PostgresSearchService>());
 
         return services;
     }
-
-    internal static void ConfigureNpgsql(DbContextOptionsBuilder options, string connectionString) =>
-        options
-            .UseNpgsql(connectionString, npgsql =>
-            {
-                npgsql.MigrationsHistoryTable("__ef_migrations_history");
-                npgsql.MigrationsAssembly(typeof(AppDbContext).Assembly.FullName);
-            })
-            .UseSnakeCaseNamingConvention()
-            // Required navigations (e.g. Deal → Company) cross the soft-delete filter. Deleting a company
-            // soft-deletes its deals and contacts too, so the interaction EF warns about can't occur.
-            .ConfigureWarnings(w => w.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
 }

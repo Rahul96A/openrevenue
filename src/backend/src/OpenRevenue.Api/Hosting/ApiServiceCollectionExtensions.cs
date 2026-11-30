@@ -8,6 +8,7 @@ using Microsoft.IdentityModel.Tokens;
 using OpenRevenue.Application.Abstractions;
 using OpenRevenue.Domain.Identity;
 using OpenRevenue.Infrastructure;
+using OpenRevenue.Infrastructure.Persistence;
 using OpenRevenue.Infrastructure.Auth;
 
 namespace OpenRevenue.Api.Hosting;
@@ -111,9 +112,8 @@ public static class ApiServiceCollectionExtensions
             .AllowAnyMethod()
             .AllowCredentials()));
 
-        services.AddHealthChecks()
-            .AddNpgSql(sp => sp.GetRequiredService<IConfiguration>()
-                .GetConnectionString(DependencyInjection.ConnectionStringName)!, name: "postgres");
+        // Works for Postgres and SQL Server alike (opens a connection through the configured provider).
+        services.AddHealthChecks().AddDbContextCheck<AppDbContext>("database");
 
         return services;
     }

@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr'
+import { HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr'
 import { toast } from 'sonner'
 import { invalidateApi } from '@/lib/api-helpers'
 import { useAuth } from '@/lib/auth'
@@ -15,6 +15,7 @@ interface InvoiceEvent {
 }
 
 const baseUrl = import.meta.env.VITE_API_BASE_URL ?? ''
+const HIDDEN_DISCONNECT_MS = 2 * 60_000
 
 /**
  * Live billing updates over SignalR: staff see every invoice/payment in the workspace, customers only their company's.
@@ -48,10 +49,25 @@ export function useRealtimeUpdates({ audience }: { audience: 'staff' | 'customer
       if (audience === 'staff') toast.success(`Partial payment received: ${describe(e)}`)
     })
 
-    connection.start().catch(() => {
-      // Hub unavailable (e.g. API restarting): automatic reconnect only applies after a first connection, so stay quiet.
-    })
+    const start = () =>
+      connection.start().catch(() => {
+        // Hub unavailable (e.g. API restarting): automatic reconnect only applies after a first connection, so stay quiet.
+      })
+    let idleTimer: ReturnType<typeof setTimeout> | undefined
+    const onVisibility = () => {
+      clearTimeout(idleTimer)
+      if (document.hidden) {
+        idleTimer = setTimeout(() => void connection.stop(), HIDDEN_DISCONNECT_MS)
+      } else if (connection.state === HubConnectionState.Disconnected) {
+        void start().then(refresh)
+      }
+    }
+
+    void start()
+    document.addEventListener('visibilitychange', onVisibility)
     return () => {
+      clearTimeout(idleTimer)
+      document.removeEventListener('visibilitychange', onVisibility)
       void connection.stop()
     }
   }, [accessToken, audience, queryClient])

@@ -4,6 +4,7 @@
     <Project Path="src/OpenRevenue.Application/OpenRevenue.Application.csproj" />
     <Project Path="src/OpenRevenue.Domain/OpenRevenue.Domain.csproj" />
     <Project Path="src/OpenRevenue.Infrastructure/OpenRevenue.Infrastructure.csproj" />
+    <Project Path="src/OpenRevenue.Migrations.SqlServer/OpenRevenue.Migrations.SqlServer.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/OpenRevenue.Api.Tests/OpenRevenue.Api.Tests.csproj" />
