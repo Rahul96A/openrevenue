@@ -89,6 +89,20 @@ the script with `-SkipOpenAi`; also re-run the script when the web app changed.
 | Logs | `az containerapp logs show -g rg-openrevenue -n openrevenue-api --follow` |
 | SQL free allowance left | Azure portal → SQL database → **Overview** → *Free amount remaining* |
 
+### Golden paths against the hosted site
+
+The Playwright suite runs against the deployment too. It resets the demo data first, and real AI calls cost about
+$0.005 per run:
+
+```powershell
+cd e2e
+$env:E2E_PASSWORD = (Get-Content ..\infra\.hosted.local.json -Raw | ConvertFrom-Json).demoPassword
+$env:BASE_URL = '<web url>'; $env:API_URL = '<api url>'; $env:E2E_EMAIL = 'outbox'; $env:E2E_AI = 'azure'
+npx playwright test
+```
+
+With `E2E_AI=azure`, the tests check the cards produced by the agents' tool calls instead of Mock mode's fixed wording.
+
 ## Tear down
 
 ```powershell
