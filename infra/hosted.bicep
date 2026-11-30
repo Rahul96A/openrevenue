@@ -49,6 +49,7 @@ param aiTotalCapUsd string = '8.00'
 
 @description('Email address for the monthly budget alert. Leave empty to skip the budget.')
 param budgetEmail string = ''
+param budgetAmountUsd int = 10
 param budgetStartDate string = '${utcNow('yyyy-MM')}-01'
 
 var suffix = uniqueString(resourceGroup().id)
@@ -64,8 +65,7 @@ module ai 'main.bicep' = if (deployOpenAi) {
     accountName: openAiAccountName
     chatModelName: chatModelName
     chatModelVersion: chatModelVersion
-    budgetEmail: budgetEmail
-    budgetStartDate: budgetStartDate
+    budgetEmail: '' // the budget is defined below so it also deploys with deployOpenAi=false
   }
 }
 
@@ -192,6 +192,22 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
         maxReplicas: 1
         rules: [{ name: 'http', http: { metadata: { concurrentRequests: '50' } } }]
       }
+    }
+  }
+}
+
+// Monthly budget alert on the whole resource group. Azure budgets notify; they don't stop spend (AiCostGuard does).
+resource budget 'Microsoft.Consumption/budgets@2023-11-01' = if (!empty(budgetEmail)) {
+  name: 'openrevenue-monthly'
+  properties: {
+    category: 'Cost'
+    amount: budgetAmountUsd
+    timeGrain: 'Monthly'
+    timePeriod: { startDate: budgetStartDate }
+    notifications: {
+      actual50: { enabled: true, operator: 'GreaterThan', threshold: 50, contactEmails: [budgetEmail], thresholdType: 'Actual' }
+      actual90: { enabled: true, operator: 'GreaterThan', threshold: 90, contactEmails: [budgetEmail], thresholdType: 'Actual' }
+      forecast100: { enabled: true, operator: 'GreaterThan', threshold: 100, contactEmails: [budgetEmail], thresholdType: 'Forecasted' }
     }
   }
 }
