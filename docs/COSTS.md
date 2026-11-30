@@ -26,7 +26,7 @@ Mock mode (the default) never calls Azure: `ai_usage` still records each call wi
 So the Azure bill is bounded by the total cap ($8) plus at most one in-flight call. The Bicep template adds a $10
 budget **alert** as a second line of defence (Azure budgets notify; they don't stop spend).
 
-## What a demo uses (gpt-4o-mini rates)
+## What a demo uses (gpt-4.1-mini rates)
 
 Estimates for Azure, from the agents' system prompts, tool schemas (roughly 150–250 tokens per tool, sent on every
 call) and typical tool payloads. Mock mode records smaller numbers (about 150–450 input tokens per call) because it
@@ -34,14 +34,14 @@ doesn't send tool schemas; after a demo, `ai_usage` shows the real counts.
 
 | Action | Model calls | Tokens (in / out) | Cost |
 | --- | --- | --- | --- |
-| Quote Copilot drafts a quote (find deal → price → answer) | 3 | ~4,500 / ~350 | ~$0.0009 |
-| Closing Agent answers a question (search → answer) | 2 + 1 embedding | ~2,800 / ~200 | ~$0.0005 |
-| Billing Agent "What do I owe?" + "Pay it" | 4 | ~4,000 / ~300 | ~$0.0008 |
-| Data Q&A "MRR trend last 6 months" (report table in context) | 2 | ~3,500 / ~200 | ~$0.0007 |
-| Collections run (8 drafts) | 8 | ~4,000 / ~2,400 | ~$0.0020 |
-| Renewal signals (12 briefs) | 12 | ~5,000 / ~1,500 | ~$0.0017 |
+| Quote Copilot drafts a quote (find deal → price → answer) | 3 | ~4,500 / ~350 | ~$0.0024 |
+| Closing Agent answers a question (search → answer) | 2 + 1 embedding | ~2,800 / ~200 | ~$0.0015 |
+| Billing Agent "What do I owe?" + "Pay it" | 4 | ~4,000 / ~300 | ~$0.0021 |
+| Data Q&A "MRR trend last 6 months" (report table in context) | 2 | ~3,500 / ~200 | ~$0.0017 |
+| Collections run (8 drafts) | 8 | ~4,000 / ~2,400 | ~$0.0054 |
+| Renewal signals (12 briefs) | 12 | ~5,000 / ~1,500 | ~$0.0044 |
 | Embedding the seed (14 FAQ chunks + ~300 notes) | ~10 batches | ~25,000 / — | ~$0.0005 |
-| **Whole 10-minute demo script** | ~35 | ~50,000 / ~5,000 | **≈ $0.01–0.02** |
+| **Whole 10-minute demo script** | ~35 | ~50,000 / ~5,000 | **≈ $0.02–0.04** |
 
 Even with generous rehearsal, a day of demos stays far below the $0.75 daily cap, and the $8 total cap allows
 hundreds of full runs. The admin header badge (**AI spend: $x.xx / $8.00**) shows the running total; the tooltip

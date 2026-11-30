@@ -9,7 +9,7 @@ $8.00 in total by default), and Azure itself has no fixed monthly fee for this s
 | Item | Recommendation | Why |
 | --- | --- | --- |
 | Azure OpenAI resource | one `S0` account in a region that offers both models | the only paid resource |
-| Chat deployment | a mini-class model, e.g. **gpt-4o-mini** (or gpt-4.1-mini) | cheap, supports tool calling and JSON output |
+| Chat deployment | a mini-class model, e.g. **gpt-4.1-mini** (or gpt-4.1-nano) | cheap, supports tool calling and JSON output. gpt-4o-mini no longer accepts new deployments; an existing one still works. |
 | Embeddings deployment | **text-embedding-3-small** | OpenRevenue stores 1536-dimension vectors |
 
 The models' **names** (not just the deployment names) matter: `AiCostGuard` prices every call with the per-model rates
@@ -24,7 +24,7 @@ az group create -n rg-openrevenue -l swedencentral
 az deployment group create -g rg-openrevenue -f infra/main.bicep -p budgetEmail=you@example.com
 ```
 
-The template creates the account, a `chat` deployment (gpt-4o-mini, 20K tokens/min) and an `embeddings` deployment
+The template creates the account, a `chat` deployment (gpt-4.1-mini, 20K tokens/min) and an `embeddings` deployment
 (text-embedding-3-small), plus a $10/month **budget alert** on the resource group. (Azure budgets only alert; the hard
 stop is `AiCostGuard`.) Parameters: `location`, `chatModelName`, `chatModelVersion`, `chatCapacityK`,
 `embeddingCapacityK`, `budgetAmountUsd`. Read the outputs and the key:
@@ -41,8 +41,8 @@ If a model or version isn't offered in your region, pick another region or pass 
 
 1. In the Azure portal create an **Azure OpenAI** resource (pricing tier Standard S0).
 2. Open it in **Azure AI Foundry** → **Deployments** → **Deploy model**:
-   - `gpt-4o-mini` (Global Standard), name it e.g. `chat`;
-   - `text-embedding-3-small` (Standard), name it e.g. `embeddings`.
+   - `gpt-4.1-mini` (Global Standard), name it e.g. `chat`;
+   - `text-embedding-3-small` (Global Standard), name it e.g. `embeddings`.
    Lower the tokens-per-minute limit to something small (10–20K): it also limits burst spend.
 3. From **Keys and Endpoint**, copy the endpoint (`https://<name>.openai.azure.com/`) and one key.
 
@@ -56,7 +56,7 @@ AZURE_OPENAI_ENDPOINT=https://<your-resource>.openai.azure.com/
 AZURE_OPENAI_API_KEY=<key>
 AZURE_OPENAI_CHAT_DEPLOYMENT=chat
 AZURE_OPENAI_EMBEDDING_DEPLOYMENT=embeddings
-AZURE_OPENAI_CHAT_MODEL=gpt-4o-mini
+AZURE_OPENAI_CHAT_MODEL=gpt-4.1-mini
 AZURE_OPENAI_EMBEDDING_MODEL=text-embedding-3-small
 # optional guard settings
 AI_DAILY_CAP_USD=0.75
@@ -82,7 +82,7 @@ the model, through `Microsoft.Extensions.AI`. No other Azure service is used.
 
 ## Check that it works
 
-1. `docker compose logs api | grep "AI mode"` → `AI mode Azure (gpt-4o-mini); caps $0.75/day, $8.00 total; max 600 output tokens per call`.
+1. `docker compose logs api | grep "AI mode"` → `AI mode Azure (gpt-4.1-mini); caps $0.75/day, $8.00 total; max 600 output tokens per call`.
 2. Sign in as `admin@northwind.test`: the header badge reads **AI spend: $0.00 / $8.00** without "mock".
 3. **Ask AI → Data Q&A → "MRR trend last 6 months"**. The answer no longer starts with "(mock)", and the badge moves
    by a fraction of a cent.

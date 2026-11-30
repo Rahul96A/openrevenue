@@ -22,10 +22,14 @@ param(
     # GHCR image built by .github/workflows/image.yml. Empty = placeholder image (infrastructure only).
     [string]$Image = '',
     [string]$BudgetEmail = '',
+    # Reuse the existing Azure OpenAI account and deployments instead of re-deploying them.
+    [switch]$SkipOpenAi,
     [switch]$SkipWeb
 )
 
-$ErrorActionPreference = 'Stop'
+# Native tools (az, npm) report failures through exit codes, checked by Assert-LastExit. 'Stop' would turn their
+# harmless stderr warnings into terminating errors on Windows PowerShell 5.1.
+$ErrorActionPreference = 'Continue'
 $repoRoot = Split-Path -Parent $PSScriptRoot
 $secretsFile = Join-Path $PSScriptRoot '.hosted.local.json'
 
@@ -42,7 +46,7 @@ function New-RandomAlphaNumeric([int]$length) {
 
 # --- Secrets (generated once, reused on every run) --------------------------------------------------------------
 if (Test-Path $secretsFile) {
-    $secrets = Get-Content $secretsFile -Raw | ConvertFrom-Json
+    $secrets = Get-Content $secretsFile -Raw -ErrorAction Stop | ConvertFrom-Json
     Write-Host "Using secrets from $secretsFile"
 } else {
     $secrets = [pscustomobject]@{
@@ -52,12 +56,12 @@ if (Test-Path $secretsFile) {
         # Meets ASP.NET Identity's default rules (upper, lower, digit, symbol, 8+ characters).
         demoPassword     = 'Demo-' + (New-RandomAlphaNumeric 6) + '-9!'
     }
-    $secrets | ConvertTo-Json | Set-Content -Path $secretsFile -Encoding utf8
+    $secrets | ConvertTo-Json | Set-Content -Path $secretsFile -Encoding utf8 -ErrorAction Stop
     Write-Host "Generated secrets in $secretsFile (gitignored)."
 }
 
 # --- Infrastructure ---------------------------------------------------------------------------------------------
-az group create --name $ResourceGroup --location $Location --output none
+az group create --name $ResourceGroup --location $Location --output none --only-show-errors
 Assert-LastExit 'Creating the resource group'
 
 $apiImage = if ($Image) { $Image } else { 'mcr.microsoft.com/k8se/quickstart:latest' }
@@ -75,21 +79,22 @@ $parameters = @{
         jwtSigningKey    = @{ value = $secrets.jwtSigningKey }
         demoPassword     = @{ value = $secrets.demoPassword }
         budgetEmail      = @{ value = $BudgetEmail }
+        deployOpenAi     = @{ value = (-not $SkipOpenAi) }
     }
 }
 # Secure values go through a temp file (deleted right after) rather than the command line.
 $parametersFile = Join-Path ([System.IO.Path]::GetTempPath()) ("openrevenue-params-" + [guid]::NewGuid() + '.json')
 try {
-    $parameters | ConvertTo-Json -Depth 5 | Set-Content -Path $parametersFile -Encoding utf8
+    $parameters | ConvertTo-Json -Depth 5 | Set-Content -Path $parametersFile -Encoding utf8 -ErrorAction Stop
     Write-Host "Deploying hosted.bicep to $ResourceGroup (image: $apiImage) - this takes a few minutes..."
     az deployment group create --resource-group $ResourceGroup --name openrevenue-hosted `
-        --template-file (Join-Path $PSScriptRoot 'hosted.bicep') --parameters "@$parametersFile" --output none
+        --template-file (Join-Path $PSScriptRoot 'hosted.bicep') --parameters "@$parametersFile" --output none --only-show-errors
     Assert-LastExit 'Deploying hosted.bicep'
 } finally {
     Remove-Item $parametersFile -ErrorAction SilentlyContinue
 }
 
-$outputs = az deployment group show --resource-group $ResourceGroup --name openrevenue-hosted --query properties.outputs --output json | ConvertFrom-Json
+$outputs = az deployment group show --resource-group $ResourceGroup --name openrevenue-hosted --query properties.outputs --output json --only-show-errors | ConvertFrom-Json
 Assert-LastExit 'Reading deployment outputs'
 $apiUrl = $outputs.apiUrl.value
 $webUrl = $outputs.webUrl.value
@@ -101,14 +106,16 @@ if (-not $SkipWeb) {
     try {
         if (-not (Test-Path node_modules)) { npm ci --no-audit --no-fund; Assert-LastExit 'npm ci' }
         $env:VITE_API_BASE_URL = $apiUrl
+        $env:VITE_DEMO_PASSWORD_AUTOFILL = 'false' # demo accounts use the generated password here
         npm run build
         Assert-LastExit 'Building the web app'
-        $env:SWA_CLI_DEPLOYMENT_TOKEN = az staticwebapp secrets list --name $webAppName --resource-group $ResourceGroup --query properties.apiKey --output tsv
+        $env:SWA_CLI_DEPLOYMENT_TOKEN = az staticwebapp secrets list --name $webAppName --resource-group $ResourceGroup --query properties.apiKey --output tsv --only-show-errors
         Assert-LastExit 'Reading the Static Web App deployment token'
         npx --yes @azure/static-web-apps-cli@2 deploy ./dist --env production
         Assert-LastExit 'Uploading the web app'
     } finally {
         Remove-Item Env:VITE_API_BASE_URL -ErrorAction SilentlyContinue
+        Remove-Item Env:VITE_DEMO_PASSWORD_AUTOFILL -ErrorAction SilentlyContinue
         Remove-Item Env:SWA_CLI_DEPLOYMENT_TOKEN -ErrorAction SilentlyContinue
         Pop-Location
     }

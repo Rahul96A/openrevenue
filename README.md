@@ -8,6 +8,8 @@ e-signature, contracts, subscription billing, invoices, online payments, revenue
 - **Run it:** the quick start below (about 5 minutes, no Azure account needed in Mock mode).
 - **Demo it:** [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) — the whole quote-to-cash story in under 10 minutes.
 - **Connect Azure OpenAI:** [`docs/AZURE_OPENAI.md`](docs/AZURE_OPENAI.md) · **What it costs:** [`docs/COSTS.md`](docs/COSTS.md)
+- **Host a live demo on free Azure tiers** (Azure SQL free offer, Container Apps scale-to-zero, Static Web Apps Free):
+  [`docs/AZURE_HOSTING.md`](docs/AZURE_HOSTING.md)
 
 > MIT licensed. OpenRevenue is an independent project. Its name, branding, UI and copy are its own.
 
@@ -98,13 +100,15 @@ Backend layout (Clean Architecture):
 src/backend
 ├─ src/OpenRevenue.Domain          entities, value objects (Money), roles — no dependencies
 ├─ src/OpenRevenue.Application     use-case handlers (commands/queries), DTO records, validators, ports
-├─ src/OpenRevenue.Infrastructure  EF Core + Npgsql, Identity, JWT, tenancy, seeding, integrations
+├─ src/OpenRevenue.Infrastructure  EF Core (Postgres or SQL Server), Identity, JWT, tenancy, seeding, integrations
+├─ src/OpenRevenue.Migrations.SqlServer  EF migrations for Database:Provider=SqlServer (Azure SQL)
 ├─ src/OpenRevenue.Api             Minimal API endpoints, auth policies, OpenAPI/Scalar, SSE, SignalR, MCP
 ├─ tests/OpenRevenue.UnitTests     pure domain/application rules (pricing, billing, reports, AI guard, webhooks)
-└─ tests/OpenRevenue.Api.Tests     xUnit + Testcontainers: the real API against a real Postgres (pgvector)
+└─ tests/OpenRevenue.Api.Tests     xUnit + Testcontainers: the real API against Postgres (pgvector) or SQL Server 2025
 src/web                            React 19 + Vite SPA, typed client generated from OpenAPI (orval)
 e2e/                               Playwright golden paths against the compose stack
 infra/main.bicep                   optional: the one paid Azure resource (Azure OpenAI) + a budget alert
+infra/hosted.bicep                 optional: the whole app on free Azure tiers (deploy with infra/deploy-hosted.ps1)
 ```
 
 Key cross-cutting rules:
@@ -156,7 +160,8 @@ expansion" deal has no quote on purpose, because the demo creates one live.
   directly. Sending creates an unguessable customer link, valid until the quote's valid-until date, and moves
   early-stage deals to Proposal. Revising creates the next version and supersedes the old one, which also revokes
   its link. The quote page can compare a version with the previous one.
-- **Email** goes through SMTP. Locally, every message lands in Mailpit (http://localhost:8125). Emails a person sends from
+- **Email** goes through SMTP. Locally, every message lands in Mailpit (http://localhost:8125). With
+  `Email:Delivery=Outbox` (the hosted demo) nothing is sent: staff read every message on the **Outbox** page. Emails a person sends from
   the app (quotes, invoices) need an explicit click; the billing run emails new invoices and card receipts on its own.
 - **Numbers** (`Q-1001`, …) come from an atomic per-tenant counter, a single upsert statement that is safe under
   concurrency.
@@ -331,10 +336,11 @@ set `AI_MODE=Azure`, the endpoint, key, both deployment names and their model na
 | Suite | What it covers | Run |
 | --- | --- | --- |
 | Unit (`tests/OpenRevenue.UnitTests`) | pricing tiers, guardrails, signatures, proration, tax, billing periods, report maths, CSV safety, AI cost math, collections ranking, mock agents, SSRF guard, webhook signing | `dotnet test src/backend/tests/OpenRevenue.UnitTests` |
-| Integration (`tests/OpenRevenue.Api.Tests`) | every API area end to end against Postgres in Testcontainers: tenancy isolation, CRM, CPQ workflow, e-signature, billing runs, payments and Stripe webhook verification, portal isolation, reports, all six agents, the cost guard (caps, cache, output limit), RAG, collections, webhooks, accounting export, MCP | `dotnet test src/backend` (needs Docker) |
+| Integration (`tests/OpenRevenue.Api.Tests`) | every API area end to end against Postgres in Testcontainers: tenancy isolation, CRM, CPQ workflow, e-signature, billing runs, payments and Stripe webhook verification, portal isolation, reports, all six agents, the cost guard (caps, cache, output limit), RAG, collections, webhooks, accounting export, MCP | `dotnet test src/backend` (needs Docker); set `OPENREVENUE_TEST_DB=SqlServer` to run the same suite on SQL Server 2025 |
 | End to end (`e2e/`) | three golden paths in a real browser against the compose stack: Copilot quote → approval → send → Closing Agent → sign; billing run → Billing Agent → test-card payment; collections approval → Mailpit, Data Q&A chart, spend badge | `cd e2e && npm ci && npx playwright install chromium && npx playwright test` (stack running) |
 
-CI runs all three on every push (GitHub Actions; the E2E job starts the stack in Mock mode, so it needs no secrets).
+CI runs all three on every push (GitHub Actions; the E2E job starts the stack in Mock mode, so it needs no secrets),
+runs the integration suite a second time on SQL Server 2025, and publishes the API image to GHCR.
 
 ## Local development without Docker for the apps
 
@@ -359,6 +365,7 @@ Useful commands:
 | Backend tests (needs Docker) | `dotnet test src/backend` |
 | Regenerate the typed API client | `cd src/web && npm run gen:api` |
 | Add an EF migration | `dotnet ef migrations add <Name> -p src/backend/src/OpenRevenue.Infrastructure -s src/backend/src/OpenRevenue.Api -o Persistence/Migrations` |
+| …and its SQL Server twin | `dotnet ef migrations add <Name> -p src/backend/src/OpenRevenue.Migrations.SqlServer -s src/backend/src/OpenRevenue.Migrations.SqlServer -o Migrations` |
 | Lint + build the web app | `cd src/web && npm run lint && npm run build` |
 
 `dotnet ef` is pinned as a local tool. Run `dotnet tool restore` once.
@@ -375,6 +382,7 @@ Useful commands:
 | 6 | Revenue reporting dashboard: quoted/billed/collected, MRR/ARR, churn, AR aging, DSO, pipeline, win rate, top customers, CSV | ✅ |
 | 7 | AI layer: `AiCostGuard` spend caps + cache, Mock mode, six agents, RAG knowledge base, semantic note search, spend badge | ✅ |
 | 8 | Integrations (accounting CSV, signed webhooks, MCP), Playwright golden paths, docs, demo script, Bicep | ✅ |
+| + | Azure SQL provider, email Outbox, free-tier Azure hosting (SQL free offer, Container Apps, Static Web Apps) | ✅ |
 
 ## License
 

@@ -8,6 +8,9 @@ badge staying under $1 (at $0.00 in Mock mode).
 
 1. `docker compose up -d` and open http://localhost:5173. Optionally switch to Azure OpenAI
    ([AZURE_OPENAI.md](AZURE_OPENAI.md)); everything below also works in Mock mode, where replies start with "(mock)".
+   **Hosted demo on Azure** ([AZURE_HOSTING.md](AZURE_HOSTING.md)): open the web URL a minute early (the API and
+   database wake from idle), sign in with the generated demo password, and read **Outbox** wherever this script
+   says Mailpit.
 2. Sign in as **admin@northwind.test** (password `Demo123!` for every account) → **Home → Reset demo data**.
 3. Open three browser windows (or one normal + two private windows) so the personas don't share a session:
    - **A — Jordan Lee (sales rep):** `jordan.lee@northwind.test`

@@ -15,8 +15,8 @@ param location string = resourceGroup().location
 param accountName string = 'oai-openrevenue-${uniqueString(resourceGroup().id)}'
 
 @description('Chat model (a mini-class model keeps costs low). Must match AI:ChatModel and have a rate in AI:Rates.')
-param chatModelName string = 'gpt-4o-mini'
-param chatModelVersion string = '2024-07-18'
+param chatModelName string = 'gpt-4.1-mini'
+param chatModelVersion string = '2025-04-14'
 
 @description('Embeddings model; OpenRevenue stores 1536-dimension vectors.')
 param embeddingModelName string = 'text-embedding-3-small'

@@ -30,7 +30,7 @@ public sealed class AiOptions
     public string? EmbeddingDeployment { get; set; }
 
     /// <summary>Underlying model of the chat deployment, used to look up its rate.</summary>
-    public string ChatModel { get; set; } = "gpt-4o-mini";
+    public string ChatModel { get; set; } = "gpt-4.1-mini";
 
     public string EmbeddingModel { get; set; } = "text-embedding-3-small";
 

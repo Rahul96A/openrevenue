@@ -8,8 +8,12 @@
 @description('Region for Azure SQL and Container Apps.')
 param location string = resourceGroup().location
 
-@description('Region for Azure OpenAI (must offer gpt-4o-mini and text-embedding-3-small as GlobalStandard).')
+@description('Region for Azure OpenAI (must offer the chat model and text-embedding-3-small as GlobalStandard).')
 param aiLocation string = 'southindia'
+
+@description('Chat model and version. Must have a rate in AI:Rates (appsettings.json). gpt-4o-mini no longer accepts new deployments.')
+param chatModelName string = 'gpt-4.1-mini'
+param chatModelVersion string = '2025-04-14'
 
 @description('Region for the Static Web App resource (content is served from a global edge either way).')
 @allowed(['eastasia', 'westeurope', 'westus2', 'centralus', 'eastus2'])
@@ -50,19 +54,27 @@ param budgetStartDate string = '${utcNow('yyyy-MM')}-01'
 var suffix = uniqueString(resourceGroup().id)
 var openAiAccountName = 'oai-${namePrefix}-${suffix}'
 
-module ai 'main.bicep' = {
+@description('Create/update the Azure OpenAI account and deployments. Set false to reuse existing ones (Azure risk checks can refuse re-deploying unchanged model deployments).')
+param deployOpenAi bool = true
+
+module ai 'main.bicep' = if (deployOpenAi) {
   name: 'openai'
   params: {
     location: aiLocation
     accountName: openAiAccountName
+    chatModelName: chatModelName
+    chatModelVersion: chatModelVersion
     budgetEmail: budgetEmail
     budgetStartDate: budgetStartDate
   }
 }
 
-resource openAi 'Microsoft.CognitiveServices/accounts@2024-10-01' existing = {
+resource existingOpenAi 'Microsoft.CognitiveServices/accounts@2024-10-01' existing = {
   name: openAiAccountName
 }
+
+// Only the branch matching the condition is evaluated. The key is read from the account once it exists (see dependsOn below).
+var aiEndpoint = deployOpenAi ? ai!.outputs.endpoint : existingOpenAi.properties.endpoint
 
 resource sqlServer 'Microsoft.Sql/servers@2023-08-01-preview' = {
   name: 'sql-${namePrefix}-${suffix}'
@@ -92,7 +104,7 @@ resource database 'Microsoft.Sql/servers/databases@2023-08-01-preview' = {
     // next month instead of billing.
     useFreeLimit: true
     freeLimitExhaustionBehavior: 'AutoPause'
-    autoPauseDelay: 15
+    // The free offer only allows the default auto-pause delay (60 minutes).
     minCapacity: json('0.5')
     maxSizeBytes: 34359738368
     requestedBackupStorageRedundancy: 'Local'
@@ -125,6 +137,8 @@ var sqlConnection = 'Server=tcp:${sqlServer.properties.fullyQualifiedDomainName}
 resource api 'Microsoft.App/containerApps@2024-03-01' = {
   name: '${namePrefix}-api'
   location: location
+  #disable-next-line no-unnecessary-dependson
+  dependsOn: [ai] // the Azure OpenAI key is read from the account, which the module creates on a first deployment
   properties: {
     managedEnvironmentId: environment.id
     configuration: {
@@ -139,7 +153,7 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
         { name: 'sql-connection', value: sqlConnection }
         { name: 'jwt-signing-key', value: jwtSigningKey }
         { name: 'demo-password', value: demoPassword }
-        { name: 'openai-key', value: openAi.listKeys().key1 }
+        { name: 'openai-key', value: existingOpenAi.listKeys().key1 }
       ]
     }
     template: {
@@ -161,11 +175,11 @@ resource api 'Microsoft.App/containerApps@2024-03-01' = {
             { name: 'Smtp__Enabled', value: 'false' }
             { name: 'Jobs__Dashboard', value: 'false' }
             { name: 'AI__Mode', value: 'Azure' }
-            { name: 'AI__Endpoint', value: ai.outputs.endpoint }
+            { name: 'AI__Endpoint', value: aiEndpoint }
             { name: 'AI__ApiKey', secretRef: 'openai-key' }
-            { name: 'AI__ChatDeployment', value: ai.outputs.chatDeployment }
-            { name: 'AI__EmbeddingDeployment', value: ai.outputs.embeddingDeployment }
-            { name: 'AI__ChatModel', value: 'gpt-4o-mini' }
+            { name: 'AI__ChatDeployment', value: 'chat' }
+            { name: 'AI__EmbeddingDeployment', value: 'embeddings' }
+            { name: 'AI__ChatModel', value: chatModelName }
             { name: 'AI__EmbeddingModel', value: 'text-embedding-3-small' }
             { name: 'AI__DailyCapUsd', value: aiDailyCapUsd }
             { name: 'AI__TotalCapUsd', value: aiTotalCapUsd }

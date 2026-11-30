@@ -26,6 +26,8 @@ const DEMO_ACCOUNTS = [
 ] as const
 const DEMO_PASSWORD = 'Demo123!'
 const showDemoAccounts = import.meta.env.VITE_SHOW_DEMO_ACCOUNTS !== 'false'
+/** Hosted demos use a generated password, so picking an account fills in only the email there. */
+const autofillDemoPassword = import.meta.env.VITE_DEMO_PASSWORD_AUTOFILL !== 'false'
 
 export function LoginPage() {
   const { login } = useAuth()
@@ -35,6 +37,7 @@ export function LoginPage() {
     register,
     handleSubmit,
     setValue,
+    setFocus,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: { email: '', password: '' } })
 
@@ -56,7 +59,11 @@ export function LoginPage() {
 
   const fillDemoAccount = (email: string) => {
     setValue('email', email, { shouldValidate: true })
-    setValue('password', DEMO_PASSWORD, { shouldValidate: true })
+    if (autofillDemoPassword) {
+      setValue('password', DEMO_PASSWORD, { shouldValidate: true })
+    } else {
+      setFocus('password')
+    }
   }
 
   return (
