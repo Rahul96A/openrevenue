@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login, USERS } from './helpers'
+import { login, MOCK_AI, USERS } from './helpers'
 
 /**
  * Demo steps 3–4: Finance runs the billing job; the customer asks the Billing Agent what they owe, confirms the
@@ -22,14 +22,16 @@ test('Billing run → Billing Agent → pay with the test card', async ({ page, 
   await customer.getByRole('button', { name: 'Billing assistant' }).click()
   const chat = customer.getByRole('dialog', { name: 'Billing assistant' })
   await chat.getByRole('button', { name: 'What do I owe?' }).click()
-  await expect(chat.getByText(/You owe/)).toBeVisible()
+  // Mock wording is fixed; a real model words it freely but always shows the open invoices it looked up.
+  await expect(chat.getByText(MOCK_AI ? /You owe/ : /INV-\d+/).first()).toBeVisible()
 
   await chat.getByRole('textbox').fill('Pay it')
   await expect(chat.getByRole('button', { name: 'Send' })).toBeEnabled() // previous reply finished streaming
   await chat.getByRole('textbox').press('Enter')
-  await expect(chat.getByText('AI suggestion — review before paying')).toBeVisible()
-  const invoiceNumber = (await chat.getByText(/INV-\d+ · due/).textContent())!.match(/INV-\d+/)![0]
-  await chat.getByRole('button', { name: /^Pay \$/ }).click()
+  // Mock proposes one payment; a real model may propose one per open invoice. Pay the first one it suggests.
+  await expect(chat.getByText('AI suggestion — review before paying').first()).toBeVisible()
+  const invoiceNumber = (await chat.getByText(/INV-\d+ · due/).first().textContent())!.match(/INV-\d+/)![0]
+  await chat.getByRole('button', { name: /^Pay \$/ }).first().click()
 
   // Built-in test checkout (Stripe test mode is used instead when sk_test_ keys are configured).
   await expect(customer).toHaveURL(/\/pay\//)

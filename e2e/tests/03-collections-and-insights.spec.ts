@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { login, USERS, waitForEmail } from './helpers'
+import { login, MOCK_AI, USERS, waitForEmail } from './helpers'
 
 /**
  * Demo steps 5–7: the Collections Agent drafts dunning emails for approval → Finance approves one → it arrives in
@@ -27,7 +27,7 @@ test('Collections inbox → approve → Mailpit; Data Q&A chart; spend badge', a
   const assistant = page.getByRole('complementary', { name: 'AI assistant' })
   await assistant.getByRole('tab', { name: 'Data Q&A' }).click()
   await assistant.getByRole('button', { name: 'MRR trend last 6 months' }).click()
-  await expect(assistant.getByText(/MRR went from/)).toBeVisible()
+  if (MOCK_AI) await expect(assistant.getByText(/MRR went from/)).toBeVisible() // a real model words its insight freely
   await expect(assistant.getByRole('img', { name: /chart/ })).toBeVisible()
 
   // Admins see AI spend against the $8 cap ($0.00 in Mock mode).

@@ -1,6 +1,8 @@
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.EntityFrameworkCore.Metadata;
+using Microsoft.EntityFrameworkCore.Storage;
 using Microsoft.Extensions.Configuration;
 using OpenRevenue.Infrastructure.Persistence.Configurations;
 
@@ -59,7 +61,7 @@ public static class DatabaseSetup
                 sql.MigrationsAssembly(SqlServerMigrationsAssembly);
                 // Azure SQL serverless databases pause when idle; the first connection after a pause fails with
                 // 40613 ("database not currently available") for up to a minute while it resumes.
-                sql.EnableRetryOnFailure(maxRetryCount: 8, maxRetryDelay: TimeSpan.FromSeconds(15), errorNumbersToAdd: [40613]);
+                sql.ExecutionStrategy(dependencies => new ResilientSqlServerExecutionStrategy(dependencies));
                 sql.CommandTimeout(60);
             });
         }
@@ -78,6 +80,22 @@ public static class DatabaseSetup
             // soft-deletes its deals and contacts too, so the interaction EF warns about can't occur.
             .ConfigureWarnings(w => w.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
     }
+}
+
+/// <summary>
+/// SQL Server retries for Azure SQL: the usual transient errors, 40613 while a paused serverless database resumes, and
+/// broken pooled connections. When a request is aborted mid-query (e.g. a user closes a streaming AI chat), SqlClient can
+/// return a connection whose cancelled read is still pending to the pool; the next command on it fails with a transport
+/// error ("another read operation is pending"). SqlClient discards that connection, so a retry gets a healthy one.
+/// </summary>
+internal sealed class ResilientSqlServerExecutionStrategy(ExecutionStrategyDependencies dependencies)
+    : SqlServerRetryingExecutionStrategy(dependencies, maxRetryCount: 8, maxRetryDelay: TimeSpan.FromSeconds(15), errorNumbersToAdd: [40613])
+{
+    protected override bool ShouldRetryOn(Exception exception) =>
+        base.ShouldRetryOn(exception) || IsBrokenConnection(exception);
+
+    internal static bool IsBrokenConnection(Exception exception) =>
+        exception is SqlException { InnerException: NotSupportedException or IOException or ObjectDisposedException };
 }
 
 /// <summary>
